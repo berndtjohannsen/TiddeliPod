@@ -50,7 +50,7 @@ Stored episodes are managed simply. General configuration sets a maximum amount 
 
 The user's current list of podcasts and channels is shared between devices. Podcast playback positions are shared too, and so is the mark that an episode has been played. Downloaded episodes are not.
 
-The user configures a shared directory for this. Access is normal file-level access, for example a folder in Google Drive or Dropbox.
+The user can configure a shared directory for this. Access is normal file-level access, for example a folder in Google Drive or Dropbox. Choosing a folder is optional. A user who does not choose one still keeps the list in the browser. The first visit reads the published `tiddelipod.json` and stores it. A refresh uses that stored list. Clearing the site's stored data drops it, and the next visit starts again from the published file.
 
 The podcast list, the playback positions, and the played marks are one file in that folder. Its name is `tiddelipod.json`. The file's own date decides which copy is current, so the file has no timestamp field.
 
@@ -89,7 +89,7 @@ On that page the user can enter an RSS URL or an audio URL directly, and can sea
 
 An RSS URL adds a podcast. An audio URL adds a channel. A channel is a live stream, or any other use case that exposes an audio stream.
 
-Adding a channel works as in the previous player. The user enters a name and the audio URL, both required, and a description, which is optional. The add screen has three tabs: Podcast, Channel, and File. Podcast takes an RSS address. Channel takes the name, audio address, and description. File downloads the current list, or loads one. Load then asks for a file or an http or https address. Podcasts and channels are the same list. Adding or removing an item writes `tiddelipod.json`, and so do a playback position and a played mark. Search is not on this screen yet. An address that is already in the list is left as it is. Choosing the shared folder is still done in settings, which is not built yet, so this browser player keeps that file beside itself.
+Adding a channel works as in the previous player. The user enters a name and the audio URL, both required, and a description, which is optional. The add screen has three tabs: Podcast, Channel, and File. Podcast takes an RSS address. Channel takes the name, audio address, and description. File downloads the current list, or loads one. Load then asks for a file or an http or https address. Podcasts and channels are the same list. Adding or removing an item writes `tiddelipod.json`, and so do a playback position and a played mark. Search is not on this screen yet. An address that is already in the list is left as it is. Choosing the shared folder is still done in settings, which is not built yet. With or without that folder, this browser keeps the list. The first visit reads `tiddelipod.json`. A refresh uses the stored list.
 
 The File tab is a way to share podcasts and channels between users. Download writes `tiddelipod.json` with the list only. Playback positions and played marks are not in that file. Load asks whether the list is a file or an address, and then adds entries. It does not replace the list already there. An item whose URL is already present is left as it is. Nothing already there is removed.
 
@@ -115,7 +115,7 @@ Bluetooth plays whatever this player is playing, including a downloaded episode.
 
 ## Files
 
-The shared file is the same kind of JSON as today's exported configuration. Podcasts and channels live in one `feeds` list. A podcast is `type` `rss`. A channel is `type` `live`. An episode is identified by its audio URL, as today. Until settings can point at a shared folder, the browser player reads and writes `tiddelipod.json` in its own folder. The local server accepts a write of that file only. When the page itself cannot read a list address, that server fetches the address and accepts it only when the response is a list. The channels and podcasts that were first shown live in that file, not in the code.
+The shared file is the same kind of JSON as today's exported configuration. Podcasts and channels live in one `feeds` list. A podcast is `type` `rss`. A channel is `type` `live`. An episode is identified by its audio URL, as today. The browser keeps the working list on the device, including for a user who never chooses a shared folder. The first visit reads `tiddelipod.json` and stores it. A refresh reads the stored list. Clearing the site's stored data starts again from the file. When the local server is running it also writes that file, and no other path, so the copy beside the player stays in step. When the page itself cannot read a list address, that server fetches the address and accepts it only when the response is a list. The channels and podcasts that were first shown live in that file, not in the code.
 
 A playback position is only the offset in seconds. Today's saved position also carried a duration and sometimes a time of play. Those are not in this file. `maxEpisodes` from older startup files is not used, because the player shows the episodes it already knows.
 

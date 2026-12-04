@@ -20,8 +20,11 @@ interface LiveFeed {
 
 type Feed = RssFeed | LiveFeed;
 
-/** The shared library. This browser step keeps it beside the player. */
+/** The starting list. A local server can also write this file. */
 const libraryUrl = "tiddelipod.json";
+
+/** The list this browser keeps. A refresh uses it, with or without a shared folder. */
+const storedKey = "tiddelipod-library";
 
 /** Feeds last read from the file, in file order. */
 let feeds: Feed[] = [];
@@ -38,13 +41,26 @@ let unsaved = false;
 /** Slow position saves share one timer. */
 let saveTimer = 0;
 
-/** Read tiddelipod.json into the lists, played marks, and positions. */
+/**
+ * Fill the lists from this browser's saved copy.
+ * The first visit reads tiddelipod.json and stores it. A refresh does not read the file again.
+ */
 export async function loadLibrary(): Promise<void> {
+  const stored = readStoredLibrary();
+  if (stored) {
+    applyLibrary(stored);
+    return;
+  }
   const response = await fetch(libraryUrl, { cache: "no-store" });
   if (!response.ok) {
     throw new Error("The library file could not be read.");
   }
-  const data: unknown = await response.json();
+  applyLibrary(await response.json());
+  storeLibrary();
+}
+
+/** Copy a library object into the lists, played marks, and positions. */
+function applyLibrary(data: unknown): void {
   feeds = readFeeds(data);
   listDescription = readListDescription(data);
   state.channels = feeds.filter(isLive).map((feed) => ({
@@ -73,13 +89,13 @@ export function exportList(): { version: "1.0"; description: string; feeds: Arra
   };
 }
 
-/** Add a channel to the file. */
+/** Add a channel to the saved list. */
 export function rememberChannel(name: string, url: string, description: string): void {
   feeds.push({ type: "live", name, url, description });
   void saveNow();
 }
 
-/** Add a podcast to the file. */
+/** Add a podcast to the saved list. */
 export function rememberPodcast(url: string): void {
   feeds.push({ type: "rss", url, playedEpisodes: [], playbackPositions: {} });
   void saveNow();
@@ -145,7 +161,7 @@ export function forgetFeed(url: string): void {
   void saveNow();
 }
 
-/** Store or clear one episode's played mark, then write the file. */
+/** Store or clear one episode's played mark, then save the list. */
 export function rememberPlayed(feedUrl: string, audioUrl: string, played: boolean): void {
   const feed = feeds.find((item) => item.type === "rss" && item.url === feedUrl);
   if (!feed || !isRss(feed)) {
@@ -180,7 +196,7 @@ export function keepPosition(audioUrl: string, seconds: number): void {
   void saveNow();
 }
 
-/** Write the file if the page is closing before the slow save runs. */
+/** Save the list if the page is closing before the slow save runs. */
 export function watchLibrary(): void {
   window.addEventListener("pagehide", () => {
     if (saveTimer) {
@@ -192,6 +208,7 @@ export function watchLibrary(): void {
       return;
     }
     unsaved = false;
+    storeLibrary();
     void fetch(libraryUrl, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
@@ -248,25 +265,58 @@ async function saveNow(): Promise<void> {
   try {
     while (unsaved) {
       unsaved = false;
-      const response = await fetch(libraryUrl, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(libraryBody()),
-      });
-      const body: unknown = await response.json().catch(() => null);
-      const ok = response.ok && isRecord(body) && body.ok === true;
-      if (!ok) {
+      const stored = storeLibrary();
+      const written = await writeLibraryFile();
+      if (!stored && !written) {
         note("Could not save the list.");
         break;
       }
     }
-  } catch {
-    note("Could not save the list.");
   } finally {
     writing = false;
     if (unsaved) {
       void saveNow();
     }
+  }
+}
+
+/** The saved list from this browser, or nothing when there is no usable copy. */
+function readStoredLibrary(): unknown | null {
+  try {
+    const raw = localStorage.getItem(storedKey);
+    if (raw === null) {
+      return null;
+    }
+    const data: unknown = JSON.parse(raw);
+    readFeeds(data);
+    return data;
+  } catch {
+    return null;
+  }
+}
+
+/** Remember the list in this browser. An empty list is kept, so a refresh does not restore the file. */
+function storeLibrary(): boolean {
+  try {
+    localStorage.setItem(storedKey, JSON.stringify(libraryBody()));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Write the file when a server accepts it. A public page has no such server. */
+async function writeLibraryFile(): Promise<boolean> {
+  try {
+    const response = await fetch(libraryUrl, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(libraryBody()),
+    });
+    const body: unknown = await response.json().catch(() => null);
+    return response.ok && isRecord(body) && body.ok === true;
+  } catch {
+    return false;
   }
 }
 
