@@ -152,7 +152,7 @@ Import and export use the same shape, but only the list, because the file is for
 
 These stay on the device and are not in the shared folder:
 
-- General settings, including the shared directory and the maximum space for stored episodes.
+- General settings, including the shared directory, the maximum space for stored episodes, the volume, and the playback speed. Volume and speed are kept in the browser, so a refresh restores them. The jump length stays at 10 seconds until the settings screen exists.
 - Downloaded audio. A local index remembers each stored episode's audio URL, size, and when it was stored, so the oldest file can be removed first.
 - The episode URLs found at the previous fetch, so a newly detected episode can be marked. That mark is not shared.
 

@@ -8,9 +8,23 @@ import { icons } from "./icons.js";
 import { keepPosition, loadLibrary, notePosition, rememberPlayed, watchLibrary } from "./library.js";
 import { Player } from "./player.js";
 import { drawPodcasts, holdEpisode, onEpisode, refreshAll } from "./podcasts.js";
-import { jumpSeconds, player, setPlayer, state } from "./session.js";
+import { jumpSeconds, player, readDeviceSettings, rememberSpeed, rememberVolume, setPlayer, state } from "./session.js";
 import { paintSkip, syncTransport } from "./transport.js";
 import { checkVersion, confirmUpdate } from "./version.js";
+/** Put the saved volume and speed on the player and its controls. */
+function applyDeviceSettings() {
+    const settings = readDeviceSettings();
+    player.setVolume(settings.volume);
+    player.setSpeed(settings.speed);
+    const volume = document.querySelector("#volume");
+    if (volume) {
+        volume.value = String(settings.volume);
+    }
+    const speed = document.querySelector("#speed");
+    if (speed) {
+        speed.value = String(settings.speed);
+    }
+}
 /** Wire the transport and load the known feeds. */
 export async function start() {
     document.querySelector("#updateOk")?.addEventListener("click", () => {
@@ -20,6 +34,7 @@ export async function start() {
     const audio = document.createElement("audio");
     audio.preload = "none";
     setPlayer(new Player(audio));
+    applyDeviceSettings();
     iconButton("refreshAll", icons.refresh);
     iconButton("add", icons.add);
     iconButton("addBack", icons.chevron);
@@ -92,11 +107,15 @@ export async function start() {
     });
     document.querySelector("#volume")?.addEventListener("input", (event) => {
         const input = event.target;
-        player.setVolume(Number(input.value));
+        const level = Number(input.value);
+        player.setVolume(level);
+        rememberVolume(level);
     });
     document.querySelector("#speed")?.addEventListener("change", (event) => {
         const input = event.target;
-        player.setSpeed(Number(input.value));
+        const rate = Number(input.value);
+        player.setSpeed(rate);
+        rememberSpeed(rate);
     });
     document.querySelector("#refreshAll")?.addEventListener("click", () => {
         void refreshAll();
