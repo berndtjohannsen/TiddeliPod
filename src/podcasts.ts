@@ -1,0 +1,258 @@
+import { drawChannels } from "./channels.js";
+import { askRemove, showInfo } from "./dialogs.js";
+import { note, paint } from "./dom.js";
+import { clock, episodeSummary, emptyPodcast, hostOf, published } from "./format.js";
+import { icons } from "./icons.js";
+import { forgetFeed, keepPosition, rememberPlayed } from "./library.js";
+import { parseRss } from "./rss.js";
+import { player, state } from "./session.js";
+import { syncTransport } from "./transport.js";
+import type { Episode, Podcast } from "./types.js";
+
+/** Fetch one feed. A blocked feed stays on screen with an explanation. */
+async function loadPodcast(url: string): Promise<Podcast> {
+  try {
+    const response = await fetch(url);
+    if (!response.ok) {
+      throw new Error(`The feed replied ${response.status}.`);
+    }
+    const parsed = parseRss(await response.text());
+    return {
+      url,
+      title: parsed.title || hostOf(url),
+      description: parsed.description,
+      link: parsed.link,
+      episodes: parsed.episodes,
+      error: parsed.episodes.length === 0 ? "This feed has no audio episodes." : "",
+    };
+  } catch {
+    return {
+      ...emptyPodcast(url),
+      error: "This browser cannot read this feed yet.",
+    };
+  }
+}
+
+/** Replace one podcast in the list and draw it again. */
+export async function refreshPodcast(url: string): Promise<void> {
+  const next = await loadPodcast(url);
+  state.podcasts = state.podcasts.map((podcast) => (podcast.url === url ? next : podcast));
+  drawPodcasts();
+}
+
+/** Read every podcast that is currently in the list. */
+export function refreshAll(): Promise<void> {
+  return Promise.all(state.podcasts.map((podcast) => refreshPodcast(podcast.url))).then(() => undefined);
+}
+
+/** Draw podcasts and the episodes already known. */
+export function drawPodcasts(): void {
+  const root = document.querySelector("#podcasts");
+  if (!root) {
+    return;
+  }
+  root.replaceChildren();
+
+  for (const podcast of state.podcasts) {
+    const row = document.createElement("div");
+    row.className = "row";
+
+    const open = state.openPodcastUrl === podcast.url;
+    const text = document.createElement("div");
+    text.className = "row-text";
+    text.tabIndex = 0;
+    text.setAttribute("role", "button");
+    text.setAttribute("aria-expanded", open ? "true" : "false");
+    const mark = document.createElement("span");
+    mark.className = "chevron";
+    mark.innerHTML = icons.chevron;
+    const name = document.createElement("div");
+    name.className = "name";
+    name.textContent = podcast.title;
+    const heading = document.createElement("div");
+    heading.className = "name-block";
+    heading.append(name);
+    const summary = episodeSummary(podcast);
+    if (summary) {
+      const when = document.createElement("div");
+      when.className = "detail";
+      when.textContent = summary;
+      heading.append(when);
+    }
+    text.append(mark, heading);
+    const action = open ? "Fold" : "Open";
+    text.setAttribute("aria-label", summary ? `${action} ${podcast.title}, ${summary}` : `${action} ${podcast.title}`);
+    text.addEventListener("click", () => togglePodcast(podcast.url));
+    text.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        togglePodcast(podcast.url);
+      }
+    });
+
+    const info = document.createElement("button");
+    info.type = "button";
+    info.setAttribute("aria-label", `About ${podcast.title}`);
+    paint(info, icons.info);
+    info.addEventListener("click", () => showInfo(podcast));
+
+    const refresh = document.createElement("button");
+    refresh.type = "button";
+    refresh.setAttribute("aria-label", `Refresh ${podcast.title}`);
+    paint(refresh, icons.refresh);
+    refresh.addEventListener("click", () => {
+      void refreshPodcast(podcast.url);
+    });
+
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.className = "remove";
+    remove.setAttribute("aria-label", `Remove ${podcast.title}`);
+    remove.textContent = "×";
+    remove.addEventListener("click", () => {
+      askRemove(podcast.title, () => {
+        if (state.openPodcastUrl === podcast.url) {
+          state.openPodcastUrl = "";
+        }
+        state.podcasts = state.podcasts.filter((item) => item.url !== podcast.url);
+        forgetFeed(podcast.url);
+        drawPodcasts();
+      });
+    });
+
+    row.append(text, info, refresh, remove);
+    const entry = document.createElement("div");
+    entry.className = "entry";
+    entry.append(row);
+
+    if (podcast.error) {
+      const error = document.createElement("p");
+      error.className = "feed-error";
+      error.textContent = podcast.error;
+      entry.append(error);
+    }
+
+    if (open && podcast.episodes.length > 0) {
+      const scroller = document.createElement("div");
+      scroller.className = "episodes";
+      for (const episode of podcast.episodes) {
+        scroller.append(episodeRow(podcast.url, episode));
+      }
+      entry.append(scroller);
+      root.append(entry);
+      showThree(scroller);
+    } else {
+      root.append(entry);
+    }
+  }
+}
+
+/** Keep the first three episode rows in view. The rest scroll. */
+function showThree(scroller: HTMLElement): void {
+  const rows = [...scroller.children] as HTMLElement[];
+  if (rows.length <= 3) {
+    return;
+  }
+  const height = rows.slice(0, 3).reduce((sum, row) => sum + row.offsetHeight, 0);
+  scroller.style.maxHeight = `${height}px`;
+}
+
+/** Open one podcast's episodes, or fold it if it is already open. */
+function togglePodcast(url: string): void {
+  state.openPodcastUrl = state.openPodcastUrl === url ? "" : url;
+  drawPodcasts();
+}
+
+/** One episode line: play, title, date, played mark, download box. */
+function episodeRow(feedUrl: string, episode: Episode): HTMLElement {
+  const row = document.createElement("div");
+  row.className = "episode";
+  if (state.played.has(episode.audioUrl)) {
+    row.classList.add("played");
+  }
+
+  const play = document.createElement("button");
+  play.type = "button";
+  play.setAttribute("aria-label", `Play ${episode.title}`);
+  const playingThis = state.track.kind === "episode" && state.track.url === episode.audioUrl && !player.paused;
+  paint(play, playingThis ? icons.pause : icons.play);
+  play.addEventListener("click", () => {
+    void onEpisode(episode);
+  });
+
+  const text = document.createElement("div");
+  text.className = "episode-text";
+  const title = document.createElement("div");
+  title.className = "episode-title";
+  title.textContent = episode.title;
+  const meta = document.createElement("div");
+  meta.className = "episode-meta";
+  const at = state.positions.get(episode.audioUrl) ?? 0;
+  const when = published(episode.published);
+  meta.textContent = `${clock(at)}${when ? ` · ${when}` : ""}`;
+  text.append(title, meta);
+
+  const actions = document.createElement("div");
+  actions.className = "episode-actions";
+
+  const heard = state.played.has(episode.audioUrl);
+  const played = document.createElement("button");
+  played.type = "button";
+  played.className = "played-mark";
+  played.setAttribute("aria-label", heard ? "Mark as not played" : "Mark as played");
+  paint(played, heard ? icons.played : icons.unplayed);
+  played.addEventListener("click", () => {
+    const heardNow = !state.played.has(episode.audioUrl);
+    if (heardNow) {
+      state.played.add(episode.audioUrl);
+    } else {
+      state.played.delete(episode.audioUrl);
+    }
+    rememberPlayed(feedUrl, episode.audioUrl, heardNow);
+    drawPodcasts();
+  });
+
+  const stored = state.downloaded.has(episode.audioUrl);
+  const download = document.createElement("button");
+  download.type = "button";
+  download.className = stored ? "download stored" : "download";
+  download.setAttribute("aria-label", stored ? `Remove download of ${episode.title}` : `Download ${episode.title}`);
+  paint(download, stored ? icons.downloaded : icons.download);
+  download.addEventListener("click", () => {
+    note("Download is not part of this first step.");
+  });
+
+  actions.append(played, download);
+  row.append(play, text, actions);
+  return row;
+}
+
+/** Play or pause a podcast episode. Pause keeps the place. */
+export async function onEpisode(episode: Episode): Promise<void> {
+  const already = state.track.kind === "episode" && state.track.url === episode.audioUrl && !player.paused;
+  if (already) {
+    holdEpisode();
+    return;
+  }
+  state.track = { kind: "episode", url: episode.audioUrl, title: episode.title };
+  try {
+    await player.playEpisode(episode.audioUrl, state.positions.get(episode.audioUrl) ?? 0);
+  } catch {
+    state.track = { kind: "none" };
+    note("Could not play this episode.");
+  }
+  syncTransport();
+  drawPodcasts();
+  drawChannels();
+}
+
+/** Pause a podcast without losing its place. */
+export function holdEpisode(): void {
+  if (state.track.kind !== "episode") {
+    return;
+  }
+  keepPosition(state.track.url, player.currentTime);
+  player.pause();
+  syncTransport();
+  drawPodcasts();
+}

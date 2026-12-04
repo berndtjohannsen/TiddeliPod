@@ -1,0 +1,30 @@
+{
+  "version": "1.0",
+  "description": "TiddeliPod, startup configuration",
+  "feeds": [
+    {
+      "type": "rss",
+      "url": "https://podcasts.files.bbci.co.uk/p02pc9tn.rss",
+      "playedEpisodes": [],
+      "playbackPositions": {}
+    },
+    {
+      "type": "rss",
+      "url": "https://podcasts.files.bbci.co.uk/p02nq0gn.rss",
+      "playedEpisodes": [],
+      "playbackPositions": {}
+    },
+    {
+      "type": "live",
+      "name": "Sveriges Radio P1",
+      "url": "https://sverigesradio.se/topsy/direkt/132-hi-mp3",
+      "description": "News and culture from Swedish Radio"
+    },
+    {
+      "type": "live",
+      "name": "Sveriges Radio P3",
+      "url": "https://sverigesradio.se/topsy/direkt/164-hi.mp3",
+      "description": "Contemporary music and entertainment"
+    }
+  ]
+}

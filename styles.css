@@ -1,0 +1,677 @@
+/* The page around the phone. */
+body {
+  margin: 0;
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: #d0d0d0;
+  color: #1a1a1a;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-size: 16px;
+  line-height: 1.4;
+}
+
+/* One phone column. It fills a narrow screen and stays phone-wide on a desktop. */
+.phone {
+  position: relative;
+  width: 100%;
+  max-width: 430px;
+  height: 100vh;
+  height: 100dvh;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: #fafafa;
+  box-sizing: border-box;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+/* Fills the phone. The player stays; the lists scroll. */
+.screen {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.lists {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #c4c4c4 transparent;
+}
+
+.lists::-webkit-scrollbar {
+  width: 8px;
+}
+
+.lists::-webkit-scrollbar-thumb {
+  background: #c4c4c4;
+  border: 2px solid #fafafa;
+  border-radius: 8px;
+}
+
+/* Add screen. It replaces the player and the lists until the user goes back. */
+.add-screen {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 8px 12px 16px;
+}
+
+.add-screen[hidden] {
+  display: none;
+}
+
+.add-bar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0 -12px 12px;
+  padding: 0 4px 0 4px;
+  min-height: 44px;
+}
+
+.add-bar h2 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+#addBack svg {
+  transform: rotate(180deg);
+}
+
+.kind {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.kind button {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 4px;
+  background: #f0f0f0;
+  font: inherit;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.kind button[aria-pressed="true"] {
+  background: #1a1a1a;
+  color: #fff;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0 0 12px;
+  font-size: 0.85rem;
+  color: #5c5c5c;
+}
+
+.field input {
+  font: inherit;
+  font-size: 1rem;
+  color: #1a1a1a;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid #e4e4e4;
+  border-radius: 12px;
+  background: #fff;
+  box-sizing: border-box;
+}
+
+.field[hidden] {
+  display: none;
+}
+
+#addSave,
+#listLoad,
+#listFetch,
+#configDownload {
+  width: 100%;
+  margin-top: 4px;
+  background: #1a1a1a;
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+}
+
+/* The list tab. Hidden unless that tab is selected. */
+.load-list[hidden],
+#addForm[hidden],
+#loadChoice[hidden],
+#listLoad[hidden] {
+  display: none;
+}
+
+#listLoad {
+  margin-top: 12px;
+}
+
+.file-pick {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  margin: 12px 0;
+  border-radius: 12px;
+  background: #f0f0f0;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.file-pick input {
+  display: none;
+}
+
+/* On a wide window, draw the column as a phone. A narrow screen stays edge to edge. */
+@media (min-width: 520px) {
+  body {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .phone {
+    width: min(430px, calc(100vw - 48px));
+    height: min(844px, calc(100dvh - 48px));
+    min-height: 0;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border: 6px solid #1c1c1c;
+    border-radius: 40px;
+    background: #1c1c1c;
+    box-shadow: 0 18px 48px rgba(0, 0, 0, 0.28);
+  }
+
+  /* Inner radius matches the frame, so the list scrollbar cannot cut the corner. */
+  .screen {
+    background: #fafafa;
+    border-radius: 34px;
+    clip-path: inset(0 round 34px);
+  }
+
+  .lists::-webkit-scrollbar-track {
+    margin-bottom: 28px;
+  }
+}
+
+/* Header with the mark, the name, the version, and the icon buttons. */
+.top {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px 12px 8px;
+  padding-top: calc(12px + env(safe-area-inset-top));
+  border-bottom: 1px solid #e4e4e4;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.brand-mark {
+  width: 28px;
+  height: 28px;
+  flex: 0 0 auto;
+}
+
+.top h1 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.version {
+  color: #8a8a8a;
+  font-size: 0.75rem;
+}
+
+.top-actions {
+  display: flex;
+  gap: 4px;
+}
+
+/* A short message for actions that are not in this step. */
+.note {
+  margin: 8px 12px 0;
+  color: #5c5c5c;
+  font-size: 0.9rem;
+}
+
+/* Player block. */
+.now {
+  flex: 0 0 auto;
+  padding: 12px;
+  border-bottom: 1px solid #e4e4e4;
+}
+
+.now-head {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0 0 4px;
+}
+
+.now-title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.outputs {
+  display: flex;
+  flex: 0 0 auto;
+}
+
+/* The play controls sit in one rounded card. */
+.player-box {
+  padding: 4px 6px 8px;
+  background: #fff;
+  border: 1px solid #e4e4e4;
+  border-radius: 16px;
+}
+
+/* Play buttons on the left. Volume and speed share that row. */
+.deck {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-top: 12px;
+}
+
+.transport {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 0;
+  /* Button padding sits inside the card. Pull the icons left to meet the position slider. */
+  margin-left: -8px;
+}
+
+/* A little larger so the seconds inside the skip arrows stay readable. */
+.transport svg {
+  width: 30px;
+  height: 30px;
+}
+
+/* Lists. */
+.list-section {
+  padding: 8px 12px 16px;
+}
+
+/* A bar, so Channels and Podcasts read as section headers. */
+.list-section h2 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 4px -12px 8px;
+  padding: 0 4px 0 12px;
+  min-height: 44px;
+  font-size: 1rem;
+  font-weight: 600;
+  color: #1a1a1a;
+  background: #f0f0f0;
+  border-bottom: 1px solid #e4e4e4;
+}
+
+/* Tap targets. */
+button {
+  min-width: 44px;
+  min-height: 44px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  padding: 8px;
+}
+
+button:disabled {
+  opacity: 0.35;
+}
+
+/* A mouse shows the hand over a control that can be used. */
+button,
+a,
+select,
+input[type="checkbox"],
+input[type="range"],
+.confirm,
+.info {
+  cursor: pointer;
+}
+
+button:disabled,
+select:disabled,
+input:disabled {
+  cursor: default;
+}
+
+/* The dim layer closes the popup. The card itself does not. */
+.confirm-card,
+.info-card {
+  cursor: default;
+}
+
+button svg {
+  width: 22px;
+  height: 22px;
+  display: block;
+  fill: currentColor;
+}
+
+/* A quiet line between channels, and between podcasts. */
+.entry {
+  border-bottom: 1px solid #ececec;
+}
+
+.entry:last-child {
+  border-bottom: 0;
+}
+
+/* The remove mark is a character, drawn a step larger than the row icons. */
+.remove {
+  font-size: 1.6rem;
+  line-height: 1;
+}
+
+/* A channel or a podcast heading row. */
+.row,
+.episode {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0;
+}
+
+.row-text,
+.episode-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.name,
+.episode-title {
+  font-weight: 600;
+}
+
+.detail,
+.episode-meta,
+.feed-error {
+  color: #5c5c5c;
+  font-size: 0.85rem;
+}
+
+.feed-error {
+  margin: 0 0 8px;
+}
+
+/* The headline opens the list. About three rows show, then the list scrolls. */
+.row-text[role="button"] {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  cursor: pointer;
+}
+
+.name-block {
+  min-width: 0;
+}
+
+/* The count and date stay on one line under the podcast name. */
+.name-block .detail {
+  white-space: nowrap;
+}
+
+.chevron {
+  display: flex;
+  flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
+  color: #8a8a8a;
+  transition: transform 0.15s ease;
+}
+
+.chevron svg {
+  width: 18px;
+  height: 18px;
+  display: block;
+}
+
+.row-text[aria-expanded="true"] .chevron {
+  transform: rotate(90deg);
+}
+
+.episodes {
+  max-height: 168px;
+  overflow: auto;
+  margin: 0 0 8px;
+  scrollbar-width: thin;
+  scrollbar-color: #c4c4c4 transparent;
+}
+
+.episodes::-webkit-scrollbar {
+  width: 8px;
+}
+
+.episodes::-webkit-scrollbar-thumb {
+  background: #c4c4c4;
+  border: 2px solid #fafafa;
+  border-radius: 8px;
+}
+
+.episode.played {
+  opacity: 0.45;
+}
+
+.episode-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* The played mark is a check, quieter until the episode is marked. */
+.played-mark {
+  color: #8a8a8a;
+}
+
+.episode.played .played-mark {
+  color: #1a1a1a;
+}
+
+/* Download arrow. It changes to a check in the tray once the episode is stored. */
+.download {
+  color: #8a8a8a;
+}
+
+.download.stored {
+  color: #1a1a1a;
+}
+
+.timeline {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.slider {
+  position: relative;
+  display: block;
+  flex: 1;
+  min-width: 0;
+}
+
+.slider-name {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
+.slider input,
+.volume input {
+  width: 100%;
+  margin: 0;
+}
+
+.mix {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  color: #5c5c5c;
+}
+
+.volume,
+.speed {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.volume {
+  flex: 1;
+}
+
+.speed {
+  flex: 0 0 auto;
+}
+
+.speaker {
+  width: 20px;
+  height: 20px;
+  flex: 0 0 auto;
+  fill: currentColor;
+}
+
+.speed-name {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 1px);
+  font-size: 0.7rem;
+  line-height: 1;
+}
+
+.speed select {
+  font: inherit;
+  font-size: 0.85rem;
+  padding: 2px 2px;
+  border: 1px solid #e4e4e4;
+  border-radius: 6px;
+  background: #fff;
+  color: inherit;
+}
+
+.times {
+  margin: 0;
+  flex: 0 0 auto;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  color: #5c5c5c;
+  font-size: 0.85rem;
+}
+
+/* A short question before removing a channel or a podcast. */
+.confirm {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(0, 0, 0, 0.35);
+}
+
+.confirm[hidden] {
+  display: none;
+}
+
+.confirm-card {
+  width: 100%;
+  padding: 16px;
+  background: #fff;
+  border-radius: 16px;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35);
+}
+
+.confirm-card p {
+  margin: 0 0 12px;
+}
+
+.confirm-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.confirm-actions button {
+  min-width: 0;
+  padding: 8px 12px;
+  font: inherit;
+  font-weight: 600;
+}
+
+#confirmRemove {
+  color: #9b2c2c;
+}
+
+/* Podcast description. The dim layer and the shadow mark it as a popup. */
+.info {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  align-items: flex-end;
+  padding: 12px;
+  background: rgba(0, 0, 0, 0.35);
+}
+
+.info[hidden] {
+  display: none;
+}
+
+.info-card {
+  position: relative;
+  width: 100%;
+  max-height: 70%;
+  overflow: auto;
+  padding: 12px;
+  background: #fff;
+  border-radius: 16px;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35);
+}
+
+.info h3 {
+  margin: 0 36px 8px 0;
+}
+
+.info p {
+  margin: 0 0 8px;
+  white-space: pre-wrap;
+}
+
+#infoClose {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+}

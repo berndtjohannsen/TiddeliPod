@@ -1,0 +1,198 @@
+# TiddeliPod design
+
+Working specification. Decisions are added as they are agreed. The previous player in `../TiddelipomPlayer` is inspiration only.
+
+## Platforms and look
+
+The player runs in three ways:
+
+- as a Chrome extension
+- as a PWA
+- directly in a browser
+
+It looks the same on all of them. The look is a phone. The mobile look is the design guideline even when it runs in a browser or as an extension.
+
+The interface is clean, lean, and modern. It shows no pictures and no cover art. The small control icons already described are part of the interface.
+
+The layout is the same phone layout on every screen. It uses the width of the phone it is on, so a narrow phone and a wider phone are both filled. It does not change into a desktop layout. On a wide browser window the player stays within the width of a large phone and is centered. That window draws it as a phone: a dark frame with rounded corners, and the page behind it. On a narrow screen the frame is left off, so the layout fills the phone. Plain CSS does that. No library is used to manage screen sizes.
+
+No widget library is used either. Buttons, lists, the position slider, checkboxes, and the other controls are ordinary HTML elements styled with CSS.
+
+The look and feel still follows ordinary mobile practice. Type is large enough to read, controls are large enough to tap, and rows and spacing follow a single phone column. The font is the phone's own system font. Actions work by tap, not only by hover. On a real phone the layout stays clear of the notch and the home indicator.
+
+On Windows it can also be popped out into its own window. That window is the same phone.
+
+The pop-out control is the usual Windows one: a small window icon with an arrow, in the header. It is shown only on Windows, and not when the player is already in that window.
+
+There is only one player at a time. Popping out moves that player into a window sized to the phone. It does not leave a second player behind. If that window is already open, the pop-out brings it forward.
+
+The Chrome extension is there for two reasons. It can read feeds and other addresses that a normal page is not allowed to fetch, and it has a toolbar icon. The pop-out does not depend on the extension. Clicking the toolbar icon opens the one player, or brings it forward if that player is already open.
+
+In the browser and the PWA, a feed is read directly when the feed allows it. When it does not, a small backend fetches that feed for the player. The same backend fetches an episode audio file when the browser is not allowed to download it. The extension does not need the backend for those reads.
+
+## What it plays
+
+Channels: streaming audio of the kind internet radio stations provide.
+
+Podcasts: included, and very similar to the previous player. A podcast is an RSS feed. The user adds feeds, sees the episodes, and plays them from the phone.
+
+If access to a feed is part of its URL, the player fetches that URL as given. The previous player worked this way and had no separate login. That is the only private-feed support. A username and password, a store subscription, and an episode address that expires are not part of this spec.
+
+## Streaming and download
+
+The main use is streaming.
+
+In the main screen, each episode has a download icon. Pressing it stores the episode on this device. Once the episode is stored, the icon changes from the arrow to a check in the same tray. Pressing that stored icon removes the copy. A downloaded episode can be played with no internet connection. When an episode is already downloaded, play uses that copy. Downloaded episodes are not shared between devices.
+
+Stored episodes are managed simply. General configuration sets a maximum amount of space for them. When that space must be freed, the oldest stored episode is removed first.
+
+## Shared library
+
+The user's current list of podcasts and channels is shared between devices. Podcast playback positions are shared too, and so is the mark that an episode has been played. Downloaded episodes are not.
+
+The user configures a shared directory for this. Access is normal file-level access, for example a folder in Google Drive or Dropbox.
+
+The podcast list, the playback positions, and the played marks are one file in that folder. Its name is `tiddelipod.json`. The file's own date decides which copy is current, so the file has no timestamp field.
+
+A podcast position is only the current playback position. It is kept for every episode that has been started.
+
+Which copy of the shared file is current is decided by the file's own date. The newest write of the whole file wins. A position can be lost if two devices each save from an older copy. That is acceptable. No separate time is stored with each episode.
+
+When a podcast is started, the player reads the latest position.
+
+While the player is in use, it updates the shared list when podcasts or channels are added or removed. While something is playing, it slowly updates the current podcast position, so listening can continue on another device.
+
+The player tries to update itself when the shared information changes, within reason. If it is actually playing something, it does not need to do anything about that.
+
+## Main screen
+
+The main screen is very similar to the previous player.
+
+From top to bottom:
+
+- A header with the headphone mark, the player name, a small version number, an add control, and a settings control. The version is written only in `version.json` and shown as v.1.2.3. At start the player reads that file. The first visit stores the number on the device. When the number has changed, the player asks the user to confirm that the software is being updated. The notice stays until it is confirmed.
+- The audio controls and a line showing what is playing now. For a podcast the line is the episode title. For a channel it is the channel name followed by (LIVE). The header and these controls stay in place.
+- A channels section. A channel shows a play control, its name, its description, and a remove control. Removing a channel or a podcast asks for confirmation first. A light line separates the channels. The channel and podcast lists scroll beneath the controls.
+- A podcasts section. A podcast shows its headline until it is clicked. The headline includes the episode count and the date of the newest episode, as in 351 episodes - Nov 26, 2026, on one line, when those are known. A small chevron on the headline shows that the click opens the episodes. It then opens the newest episodes, about three at a time, in its own short scroll. Scrolling shows older episodes that are already known. It does not fetch them again. Clicking that headline again folds the list. Opening another podcast folds the one that was open. A light line separates the podcasts. The information, refresh, and remove controls do not open or fold the list. An episode shows a play control, the title, the playback position, the publication date, a checkmark to mark it played, and a download icon. The download icon is an arrow, and a check in the tray once the episode is stored, so it is not confused with the played mark. The rest of the phone stays still.
+
+A podcast is fetched again in three ways. Each podcast has an information control, a refresh icon, and a remove control on its top row. The information control shows the podcast description and its website, in a popup over a dimmed screen. When the feed stores the description as HTML, the panel shows the readable text, not the markup.
+
+When a fetch finds an episode that was not there at the last read, the player marks that episode in the list. A mark in the list is enough. There is no notification outside the player. The Podcasts header has a refresh-all control. It refreshes every podcast. The player also fetches the podcasts when it starts.
+
+## Configuration
+
+There are two kinds of configuration. The main screen opens them with two separate icons in the header, not text buttons. An add icon opens podcast and channel management. A settings icon opens general configuration.
+
+Podcast and channel management is a separate page. There the user adds and removes podcasts and channels.
+
+On that page the user can enter an RSS URL or an audio URL directly, and can search for podcasts. The behavior follows the previous player: a URL is added directly, and a name is searched so the user can pick a podcast and add its feed. The previous UI is not the guide.
+
+An RSS URL adds a podcast. An audio URL adds a channel. A channel is a live stream, or any other use case that exposes an audio stream.
+
+Adding a channel works as in the previous player. The user enters a name and the audio URL, both required, and a description, which is optional. The add screen has three tabs: Podcast, Channel, and File. Podcast takes an RSS address. Channel takes the name, audio address, and description. File downloads the current list, or loads one. Load then asks for a file or an http or https address. Podcasts and channels are the same list. Adding or removing an item writes `tiddelipod.json`, and so do a playback position and a played mark. Search is not on this screen yet. An address that is already in the list is left as it is. Choosing the shared folder is still done in settings, which is not built yet, so this browser player keeps that file beside itself.
+
+The File tab is a way to share podcasts and channels between users. Download writes `tiddelipod.json` with the list only. Playback positions and played marks are not in that file. Load asks whether the list is a file or an address, and then adds entries. It does not replace the list already there. An item whose URL is already present is left as it is. Nothing already there is removed.
+
+General configuration is where the user sets up the shared directory and the maximum space for stored episodes. The rewind and fast-forward jump length is also set there. It defaults to 10 seconds. Further general settings will be defined during development. One example is buffer parameters.
+
+## Playback controls
+
+The player draws its own controls. A podcast and a channel use the same layout. A control that does not apply is disabled.
+
+One button plays and pauses. It shows play while the audio is stopped, and pause while it is playing. Rewind and fast-forward jump by a length the user can set. The default is 10 seconds. Each of those buttons is a circular arrow with that number of seconds in the middle. Volume and speed sit on that same row, to the right of the buttons. The word Speed is shown in small type above the speed control. Speed is available when the audio allows it. The position slider and its time share the next row.
+
+For a podcast, play starts the episode or continues from where it paused. Pause holds that place. The playback position is a slider. When an episode plays through to the end, it is marked played. A played episode is dimmed, so it reads as already heard. The title is not struck through.
+
+Live audio is not buffered. Play begins at what is being broadcast now. Pause stops it. The position slider, the rewind and fast-forward jumps, and speed are disabled. Volume stays available.
+
+After pause, the player still shows that channel or episode. Play begins it again from the player. The row does not have to be clicked again.
+
+## Bluetooth and Chromecast
+
+The player shows a Bluetooth icon and a Chromecast icon beside what is playing. The icons are there now. Choosing a device waits. When that is built, each icon is shown when the browser can offer it, and the browser's own chooser is used.
+
+Bluetooth plays whatever this player is playing, including a downloaded episode. Chromecast plays a stream the cast device can fetch itself.
+
+## Files
+
+The shared file is the same kind of JSON as today's exported configuration. Podcasts and channels live in one `feeds` list. A podcast is `type` `rss`. A channel is `type` `live`. An episode is identified by its audio URL, as today. Until settings can point at a shared folder, the browser player reads and writes `tiddelipod.json` in its own folder. The local server accepts a write of that file only. When the page itself cannot read a list address, that server fetches the address and accepts it only when the response is a list. The channels and podcasts that were first shown live in that file, not in the code.
+
+A playback position is only the offset in seconds. Today's saved position also carried a duration and sometimes a time of play. Those are not in this file. `maxEpisodes` from older startup files is not used, because the player shows the episodes it already knows.
+
+The list has its own `description`. It says what the list is, so a shared file can be recognised before it is loaded. It may be empty. The player does not show it yet. Loading a list adds its podcasts and channels, and leaves this library's description as it is.
+
+```json
+{
+  "version": "1.0",
+  "description": "Swedish news and a couple of BBC podcasts",
+  "feeds": [
+    {
+      "type": "rss",
+      "url": "https://feed.pod.space/kapitalet",
+      "playedEpisodes": [
+        "https://example.com/episode-1.mp3"
+      ],
+      "playbackPositions": {
+        "https://example.com/episode-2.mp3": 365
+      }
+    },
+    {
+      "type": "live",
+      "name": "Sveriges Radio P1",
+      "url": "https://sverigesradio.se/topsy/direkt/132-hi-mp3",
+      "description": "Sveriges Radio P1 - News and culture from Swedish Radio"
+    }
+  ]
+}
+```
+
+`playedEpisodes` is the list of episode audio URLs marked played. `playbackPositions` maps an episode audio URL to its offset in seconds. A channel has `name`, `url`, and `description`. The description may be empty.
+
+Import and export use the same shape, but only the list, because the file is for sharing between users. That file includes the list `description`. A podcast entry then has `type` and `url`. A channel entry has `type`, `name`, `url`, and `description`. Playback positions, played marks, and other personal state are not in that file. Importing adds entries whose URL is not already in the shared list. Existing entries, positions, played marks, and this library's description stay.
+
+These stay on the device and are not in the shared folder:
+
+- General settings, including the shared directory and the maximum space for stored episodes.
+- Downloaded audio. A local index remembers each stored episode's audio URL, size, and when it was stored, so the oldest file can be removed first.
+- The episode URLs found at the previous fetch, so a newly detected episode can be marked. That mark is not shared.
+
+## Suggested tech stack
+
+The player is built from code we write and from features already in the browser. There is no runtime framework and no runtime package. The previous player's code is not reused.
+
+A small backend is part of the stack. It is a Node.js program we write, with no framework. Node.js is open source. The backend fetches a feed, or an episode audio file, when the browser is not allowed to fetch it itself, and returns that response to the player. It is not a general open proxy. The extension can still fetch those addresses itself.
+
+The same HTML, CSS, and compiled script run as the browser page, the PWA, and the Chrome extension.
+
+### Programming language
+
+The player and the backend are both written in TypeScript. One language covers the phone UI, the extension service worker, and the small backend.
+
+TypeScript is open source under the Apache-2.0 license, so it can be used in a commercial product. The browser and Node.js run JavaScript, so the TypeScript compiler turns the source into JavaScript before it runs. That compiler is a development tool. It is not part of the running player.
+
+The source is ES modules, so the player can be split into smaller files. The compiler writes JavaScript modules. No bundler is required.
+
+The code uses `const` and `let`, and `async` / `await` for fetching a feed, reading and writing the shared file, and downloading an episode. Comments are short and in English.
+
+The backend is TypeScript on Node.js. It uses Node's own `fetch` to read a feed or an audio file. It does not use a second language or a server framework.
+
+The extension uses Manifest V3. Its service worker can fetch a feed the page is not allowed to fetch. The browser and the PWA use the backend for that instead. The PWA is a web app manifest and a small service worker that we write.
+
+The browser features used are:
+
+- `fetch` and `DOMParser` for podcast feeds. No podcast library.
+- The audio element for playback.
+- The File System Access API for the shared folder, so a normal folder in Google Drive or Dropbox can be read and written.
+- The browser's own file storage on the device for downloaded episodes.
+- The Audio Output Devices API for Bluetooth and other speakers.
+- The Remote Playback API for Chromecast. The Google Cast SDK is not used.
+
+Control icons are small SVG drawings in the code, not an icon package and not image files.
+
+A package added later must be open source with a permissive license, so it can be used in a commercial product. MIT, BSD, and Apache-2.0 qualify. It is agreed before it is added.
+
+## Not yet decided
+
+A playlist may be possible. It was not in the previous player. A playlist would be a queue of episodes that play one after another. How it is built and shown is not specified yet.
+
+A sleep timer may be possible. It was not in the previous player. It would stop playback after a time the user sets. How it is shown is not specified yet.

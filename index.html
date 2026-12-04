@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>TiddeliPod</title>
+  <!-- App icon. The ico is the file the browser tab requests. -->
+  <link rel="icon" href="favicon.ico?v=5" sizes="48x48">
+  <link rel="icon" href="favicon.svg?v=5" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <!-- The phone column. On a wide window it stays centered. -->
+  <div class="phone">
+    <!-- The header and the player stay put. The lists scroll beneath them. -->
+    <div class="screen">
+    <header class="top">
+      <!-- The same headphone mark as the tab, then the name and a small version. -->
+      <div class="brand">
+        <img class="brand-mark" src="favicon.svg" alt="" width="28" height="28">
+        <h1>TiddeliPod</h1>
+        <span class="version"></span>
+      </div>
+      <div class="top-actions">
+        <button id="add" type="button" aria-label="Add a podcast or channel"></button>
+        <button id="settings" type="button" aria-label="Settings"></button>
+      </div>
+    </header>
+
+    <p id="note" class="note" hidden></p>
+
+    <!-- Play buttons, with volume and speed on the same row. -->
+    <section class="now" aria-label="Player">
+      <div class="now-head">
+        <p id="nowPlaying" class="now-title">Nothing playing</p>
+        <!-- Output icons only. Choosing a device waits. -->
+        <div class="outputs">
+          <button id="bluetooth" type="button" aria-label="Play through Bluetooth"></button>
+          <button id="chromecast" type="button" aria-label="Play through Chromecast"></button>
+        </div>
+      </div>
+      <!-- Rounded card around the play controls. -->
+      <div class="player-box">
+      <div class="deck">
+        <div class="transport">
+          <button id="back" type="button" aria-label="Back 10 seconds"></button>
+          <button id="play" type="button" aria-label="Play"></button>
+          <button id="forward" type="button" aria-label="Forward 10 seconds"></button>
+        </div>
+        <div class="mix">
+          <label class="volume">
+            <span class="slider-name">Volume</span>
+            <svg class="speaker" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16.5 9a4 4 0 0 1 0 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+            <input id="volume" type="range" min="0" max="1" step="0.05" value="1">
+          </label>
+          <label class="speed">
+            <span class="speed-name">Speed</span>
+            <select id="speed">
+              <option value="0.75">0.75</option>
+              <option value="1" selected>1</option>
+              <option value="1.25">1.25</option>
+              <option value="1.5">1.5</option>
+              <option value="2">2</option>
+            </select>
+          </label>
+        </div>
+      </div>
+      <div class="timeline">
+        <label class="slider">
+          <span class="slider-name">Position</span>
+          <input id="position" type="range" min="0" max="1000" value="0" disabled>
+        </label>
+        <p class="times"><span id="elapsed">0:00</span> / <span id="length">0:00</span></p>
+      </div>
+      </div>
+    </section>
+
+    <div class="lists">
+    <section class="list-section" aria-label="Channels">
+      <h2>Channels</h2>
+      <div id="channels"></div>
+    </section>
+
+    <section class="list-section" aria-label="Podcasts">
+      <h2>
+        <span>Podcasts</span>
+        <button id="refreshAll" type="button" aria-label="Refresh all podcasts"></button>
+      </h2>
+      <div id="podcasts"></div>
+    </section>
+    </div>
+
+    <!-- Add a podcast or a channel. The new item is written to the library file. -->
+    <section id="addScreen" class="add-screen" hidden>
+      <div class="add-bar">
+        <button id="addBack" type="button" aria-label="Back"></button>
+        <h2>Add</h2>
+      </div>
+      <!-- Podcast, channel, and a shared list. The list holds both. -->
+      <div class="kind" role="group" aria-label="What to add">
+        <button id="kindPodcast" type="button" aria-pressed="true">Podcast</button>
+        <button id="kindChannel" type="button" aria-pressed="false">Channel</button>
+        <button id="kindFile" type="button" aria-pressed="false">File</button>
+      </div>
+      <form id="addForm">
+        <label class="field" data-kind="podcast">RSS address
+          <input id="addRss" type="url" inputmode="url" autocomplete="off" placeholder="https://">
+        </label>
+        <label class="field" data-kind="channel" hidden>Name
+          <input id="addName" type="text" autocomplete="off">
+        </label>
+        <label class="field" data-kind="channel" hidden>Audio address
+          <input id="addAudio" type="url" inputmode="url" autocomplete="off" placeholder="https://">
+        </label>
+        <label class="field" data-kind="channel" hidden>Description
+          <input id="addAbout" type="text" autocomplete="off">
+        </label>
+        <p id="addError" class="feed-error" hidden></p>
+        <button id="addSave" type="submit">Add</button>
+      </form>
+      <!-- Download the config, or load one. File or address is chosen after Load. -->
+      <section class="load-list" aria-label="Config file" hidden>
+        <button id="configDownload" type="button">Download</button>
+        <button id="listLoad" type="button">Load</button>
+        <div id="loadChoice" hidden>
+          <label class="file-pick">Choose a file
+            <input id="listFile" type="file" accept="application/json,.json">
+          </label>
+          <label class="field">Address
+            <input id="listUrl" type="url" inputmode="url" autocomplete="off" placeholder="https://">
+          </label>
+          <button id="listFetch" type="button">Load</button>
+        </div>
+        <p id="listError" class="feed-error" hidden></p>
+      </section>
+    </section>
+    </div>
+
+    <!-- Shown when version.json has changed since the last confirmed start. -->
+    <div id="update" class="confirm" hidden>
+      <div class="confirm-card" role="dialog" aria-modal="true" aria-labelledby="updateText">
+        <p id="updateText"></p>
+        <div class="confirm-actions">
+          <button id="updateOk" type="button">OK</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Confirm before a channel or podcast is removed. -->
+    <div id="confirm" class="confirm" hidden>
+      <div class="confirm-card" role="dialog" aria-modal="true" aria-labelledby="confirmText">
+        <p id="confirmText"></p>
+        <div class="confirm-actions">
+          <button id="confirmCancel" type="button">Cancel</button>
+          <button id="confirmRemove" type="button">Remove</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Podcast description, opened over a dimmed screen. -->
+    <div id="info" class="info" hidden>
+      <div class="info-card" role="dialog" aria-modal="true" aria-labelledby="infoTitle">
+        <button id="infoClose" type="button" aria-label="Close"></button>
+        <h3 id="infoTitle"></h3>
+        <p id="infoBody"></p>
+        <a id="infoLink" href="" target="_blank" rel="noopener"></a>
+      </div>
+    </div>
+  </div>
+  <script type="module" src="dist/main.js"></script>
+</body>
+</html>
