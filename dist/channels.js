@@ -38,14 +38,7 @@ export function drawChannels() {
         remove.textContent = "×";
         remove.addEventListener("click", () => {
             askRemove(channel.name, () => {
-                if (state.track.kind === "live" && state.track.url === channel.url) {
-                    player.stopLive();
-                    state.track = { kind: "none" };
-                    syncTransport();
-                }
-                state.channels = state.channels.filter((item) => item.url !== channel.url);
-                forgetFeed(channel.url);
-                drawChannels();
+                dropChannel(channel.url);
             });
         });
         row.append(play, text, remove);
@@ -54,6 +47,17 @@ export function drawChannels() {
         entry.append(row);
         root.append(entry);
     }
+}
+/** Take a channel off the list. Stops it when it is the one playing. */
+export function dropChannel(url) {
+    if (state.track.kind === "live" && state.track.url === url) {
+        player.stopLive();
+        state.track = { kind: "none" };
+        syncTransport();
+    }
+    state.channels = state.channels.filter((item) => item.url !== url);
+    forgetFeed(url);
+    drawChannels();
 }
 /** Start or stop a live channel. There is no buffered pause. */
 export async function onChannel(channel) {

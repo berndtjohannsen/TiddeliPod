@@ -4,11 +4,15 @@ import { emptyPodcast, httpUrl } from "./format.js";
 import { exportList, importList, rememberChannel, rememberPodcast } from "./library.js";
 import { drawPodcasts, refreshPodcast } from "./podcasts.js";
 import { state } from "./session.js";
+import { showStations } from "./stations.js";
 /** Which tab of the add screen is open. */
 let addKind = "podcast";
+/** The Channel tab keeps the station list up. Other stream opens the address form. */
+let otherStreamOpen = false;
 /** Open the add screen in place of the player and the lists. */
 export function showAdd() {
     addKind = "podcast";
+    otherStreamOpen = false;
     syncAddKind();
     clearAddForm();
     setAddError("");
@@ -50,16 +54,47 @@ function syncAddKind() {
     document.querySelector("#kindPodcast")?.setAttribute("aria-pressed", addKind === "podcast" ? "true" : "false");
     document.querySelector("#kindChannel")?.setAttribute("aria-pressed", addKind === "channel" ? "true" : "false");
     document.querySelector("#kindFile")?.setAttribute("aria-pressed", addKind === "file" ? "true" : "false");
-    const form = document.querySelector("#addForm");
     const list = document.querySelector(".load-list");
-    if (form) {
-        form.hidden = addKind === "file";
+    const catalog = document.querySelector("#channelCatalog");
+    if (addKind !== "channel") {
+        otherStreamOpen = false;
     }
+    placeForm();
     if (list) {
         list.hidden = addKind !== "file";
     }
+    if (catalog) {
+        catalog.hidden = addKind !== "channel";
+    }
+    if (addKind === "channel") {
+        void showStations();
+    }
     for (const field of document.querySelectorAll(".field[data-kind]")) {
         field.hidden = field.dataset.kind !== addKind;
+    }
+}
+/** Keep the address form with the open tab. On Channel it sits under Other stream. */
+function placeForm() {
+    const form = document.querySelector("#addForm");
+    const slot = document.querySelector("#otherFields");
+    const load = document.querySelector(".load-list");
+    const toggle = document.querySelector("#otherStream");
+    if (!form || !slot || !load) {
+        return;
+    }
+    const showManual = addKind === "channel" && otherStreamOpen;
+    if (showManual) {
+        slot.append(form);
+        slot.hidden = false;
+        form.hidden = false;
+    }
+    else {
+        load.before(form);
+        slot.hidden = true;
+        form.hidden = addKind !== "podcast";
+    }
+    if (toggle) {
+        toggle.setAttribute("aria-expanded", otherStreamOpen ? "true" : "false");
     }
 }
 /** Empty the add form. */
@@ -259,6 +294,11 @@ export function wireAdd() {
     });
     document.querySelector("#addBack")?.addEventListener("click", () => {
         hideAdd();
+    });
+    document.querySelector("#otherStream")?.addEventListener("click", () => {
+        otherStreamOpen = !otherStreamOpen;
+        placeForm();
+        setAddError("");
     });
     document.querySelector("#kindPodcast")?.addEventListener("click", () => {
         addKind = "podcast";

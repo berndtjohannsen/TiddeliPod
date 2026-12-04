@@ -17,7 +17,10 @@
     <header class="top">
       <!-- The same headphone mark as the tab, then the name and a small version. -->
       <div class="brand">
-        <img class="brand-mark" src="favicon.svg" alt="" width="28" height="28">
+        <!-- The mark returns to the player and the lists. -->
+        <button id="home" class="brand-mark" type="button" aria-label="Main screen">
+          <img src="favicon.svg" alt="" width="28" height="28">
+        </button>
         <h1>TiddeliPod</h1>
         <span class="version"></span>
       </div>
@@ -102,6 +105,16 @@
         <button id="kindChannel" type="button" aria-pressed="false">Channel</button>
         <button id="kindFile" type="button" aria-pressed="false">File</button>
       </div>
+      <!-- One station at a time. Its channels are listed underneath, each with Add. -->
+      <section id="channelCatalog" class="catalog" hidden>
+        <div id="stationBar" class="station-bar" role="group" aria-label="Radio station"></div>
+        <p id="stationAbout" class="station-about"></p>
+        <button id="otherStream" type="button" aria-expanded="false">Other stream</button>
+        <!-- The name and address form moves here while Other stream is open. -->
+        <div id="otherFields" hidden></div>
+        <p id="catalogError" class="feed-error" hidden></p>
+        <div id="catalogList"></div>
+      </section>
       <form id="addForm">
         <label class="field" data-kind="podcast">RSS address
           <input id="addRss" type="url" inputmode="url" autocomplete="off" placeholder="https://">

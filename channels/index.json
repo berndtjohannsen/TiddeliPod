@@ -1,0 +1,20 @@
+{
+  "version": "1.0",
+  "stations": [
+    {
+      "name": "Sveriges Radio",
+      "description": "National and local channels",
+      "url": "sveriges-radio.json"
+    },
+    {
+      "name": "NRK",
+      "description": "Norwegian public radio",
+      "url": "nrk.json"
+    },
+    {
+      "name": "DR",
+      "description": "Danish public radio",
+      "url": "dr.json"
+    }
+  ]
+}

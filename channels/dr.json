@@ -1,0 +1,131 @@
+{
+  "version": "1.0",
+  "name": "DR",
+  "channels": [
+    {
+      "name": "P1",
+      "url": "https://live-icy.dr.dk/A/A03H.mp3",
+      "description": "News and current affairs."
+    },
+    {
+      "name": "P2",
+      "url": "https://live-icy.dr.dk/A/A04H.mp3",
+      "description": "Classical music and culture."
+    },
+    {
+      "name": "P3",
+      "url": "https://live-icy.dr.dk/A/A05H.mp3",
+      "description": "Music and talk."
+    },
+    {
+      "name": "P4 Bornholm",
+      "url": "https://live-icy.dr.dk/A/A06H.mp3",
+      "description": "Regional channel for Bornholm."
+    },
+    {
+      "name": "P4 Esbjerg",
+      "url": "https://live-icy.dr.dk/A/A15H.mp3",
+      "description": "Regional channel for Esbjerg."
+    },
+    {
+      "name": "P4 Fyn",
+      "url": "https://live-icy.dr.dk/A/A07H.mp3",
+      "description": "Regional channel for Fyn."
+    },
+    {
+      "name": "P4 København",
+      "url": "https://live-icy.dr.dk/A/A08H.mp3",
+      "description": "Regional channel for København."
+    },
+    {
+      "name": "P4 Midt og vest",
+      "url": "https://live-icy.dr.dk/A/A09H.mp3",
+      "description": "Regional channel for Midt og vest."
+    },
+    {
+      "name": "P4 Nordjylland",
+      "url": "https://live-icy.dr.dk/A/A10H.mp3",
+      "description": "Regional channel for Nordjylland."
+    },
+    {
+      "name": "P4 Sjælland",
+      "url": "https://live-icy.dr.dk/A/A11H.mp3",
+      "description": "Regional channel for Sjælland."
+    },
+    {
+      "name": "P4 Syd",
+      "url": "https://live-icy.dr.dk/A/A12H.mp3",
+      "description": "Regional channel for Syd."
+    },
+    {
+      "name": "P4 Trekanten",
+      "url": "https://live-icy.dr.dk/A/A13H.mp3",
+      "description": "Regional channel for Trekanten."
+    },
+    {
+      "name": "P4 Østjylland",
+      "url": "https://live-icy.dr.dk/A/A14H.mp3",
+      "description": "Regional channel for Østjylland."
+    },
+    {
+      "name": "P5",
+      "url": "https://live-icy.dr.dk/A/A25H.mp3",
+      "description": "Music."
+    },
+    {
+      "name": "P5 Bornholm",
+      "url": "https://live-icy.dr.dk/A/A30H.mp3",
+      "description": "Regional channel for Bornholm."
+    },
+    {
+      "name": "P5 Esbjerg",
+      "url": "https://live-icy.dr.dk/A/A26H.mp3",
+      "description": "Regional channel for Esbjerg."
+    },
+    {
+      "name": "P5 Fyn",
+      "url": "https://live-icy.dr.dk/A/A02H.mp3",
+      "description": "Regional channel for Fyn."
+    },
+    {
+      "name": "P5 København",
+      "url": "https://live-icy.dr.dk/A/A28H.mp3",
+      "description": "Regional channel for København."
+    },
+    {
+      "name": "P5 Nordjylland",
+      "url": "https://live-icy.dr.dk/A/A18H.mp3",
+      "description": "Regional channel for Nordjylland."
+    },
+    {
+      "name": "P5 Sjælland",
+      "url": "https://live-icy.dr.dk/A/A19H.mp3",
+      "description": "Regional channel for Sjælland."
+    },
+    {
+      "name": "P5 Syd",
+      "url": "https://live-icy.dr.dk/A/A20H.mp3",
+      "description": "Regional channel for Syd."
+    },
+    {
+      "name": "P5 Trekanten",
+      "url": "https://live-icy.dr.dk/A/A23H.mp3",
+      "description": "Regional channel for Trekanten."
+    },
+    {
+      "name": "P5 Østjylland",
+      "url": "https://live-icy.dr.dk/A/A24H.mp3",
+      "description": "Regional channel for Østjylland."
+    },
+    {
+      "name": "P6 Beat",
+      "url": "https://live-icy.dr.dk/A/A29H.mp3",
+      "description": "New music."
+    },
+    {
+      "name": "P8 Jazz",
+      "url": "https://live-icy.dr.dk/A/A22H.mp3",
+      "description": "Jazz."
+    }
+  ]
+}

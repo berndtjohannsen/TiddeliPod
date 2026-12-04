@@ -1,0 +1,186 @@
+{
+  "version": "1.0",
+  "name": "Sveriges Radio",
+  "channels": [
+    {
+      "name": "P1",
+      "url": "https://live1.sr.se/p1-aac-32",
+      "description": "P1 är kanalen som bevakar nyheter, samhällsfrågor, kultur, vetenskap och livsstil. Lyssna direkt och fördjupa dig."
+    },
+    {
+      "name": "P2",
+      "url": "https://live1.sr.se/p2-aac-32",
+      "description": "P2 är kanalen som erbjuder avkopplande klassisk musik, folkmusik samt jazz dygnet runt. Lyssna och njut."
+    },
+    {
+      "name": "P3",
+      "url": "https://live1.sr.se/p3-aac-32",
+      "description": "P3 är kanalen för den musikintresserade publiken som också bjuder på underhållning, nyheter och populärkultur. Lyssna direkt."
+    },
+    {
+      "name": "P4 Blekinge",
+      "url": "https://live1.sr.se/p4blek-aac-32",
+      "description": "P4 Blekinge är en kanal som utgår från din vardag. Lyssna på nyheter, väder, trafik, sport och välkänd musik."
+    },
+    {
+      "name": "P4 Dalarna",
+      "url": "https://live1.sr.se/p4dala-aac-32",
+      "description": "P4 Dalarna har alltid Dalarna i centrum. Lyssna på nyheter, väder, trafik, sport och välkänd musik i din lokala kanal."
+    },
+    {
+      "name": "P4 Gotland",
+      "url": "https://live1.sr.se/p4gotl-aac-32",
+      "description": "P4 Gotland bevakar det som händer på och omkring Gotland. Kanalen sänder nyheter, väder, trafik, sport och välkänd musik."
+    },
+    {
+      "name": "P4 Gävleborg",
+      "url": "https://live1.sr.se/p4gavl-aac-32",
+      "description": "P4 Gävleborg ger dig nyheter, väder, trafik, sport och välkänd musik. Du får en heltäckande bevakning där du bor."
+    },
+    {
+      "name": "P4 Göteborg",
+      "url": "https://live1.sr.se/p4gbg-aac-32",
+      "description": "P4 Göteborg är på plats där det händer för att ge dig lokala nyheter, väder, trafik, sport och välkänd musik. Lyssna direkt."
+    },
+    {
+      "name": "P4 Halland",
+      "url": "https://live1.sr.se/p4hall-aac-32",
+      "description": "P4 Halland sänder nyheter, väder, trafik, sport och välkänd musik. En lokal kanal med ditt län i fokus."
+    },
+    {
+      "name": "P4 Jämtland",
+      "url": "https://live1.sr.se/p4jmtl-aac-32",
+      "description": "P4 Jämtland ger dig bevakning där du bor. Du hör lokala nyheter, väder, trafik, sport och välkänd musik."
+    },
+    {
+      "name": "P4 Jönköping",
+      "url": "https://live1.sr.se/p4jkpg-aac-32",
+      "description": "P4 Jönköping bevakar ditt län. En radiokanal med lokala nyheter, väder, trafik, sport och välkänd musik. Lyssna direkt."
+    },
+    {
+      "name": "P4 Kalmar",
+      "url": "https://live1.sr.se/p4kalm-aac-32",
+      "description": "P4 Kalmar ger dig nyheter, väder, trafik, välkänd musik och sport. Nära och på plats där det händer, i hela Kalmar län."
+    },
+    {
+      "name": "P4 Kristianstad",
+      "url": "https://live1.sr.se/p4krist-aac-32",
+      "description": "P4 Kristianstad bevakar ditt lokalområde. Du hör nyheter, väder, trafik, sport och välkänd musik."
+    },
+    {
+      "name": "P4 Kronoberg",
+      "url": "https://live1.sr.se/p4kron-aac-32",
+      "description": "P4 Kronoberg sänder nyheter, väder, trafik, sport och välkänd musik. Håll dig uppdaterad med din lokala radiokanal."
+    },
+    {
+      "name": "P4 Malmöhus",
+      "url": "https://live1.sr.se/p4malm-aac-32",
+      "description": "P4 Malmöhus är på plats där det händer för att ge dig lokala nyheter, väder, trafik, sport och välkänd musik. Lyssna direkt."
+    },
+    {
+      "name": "P4 Norrbotten",
+      "url": "https://live1.sr.se/p4nbtn-aac-32",
+      "description": "P4 Norrbotten är på plats där det händer och bevakar ämnen som berör dig. Lokala nyheter, väder, trafik, sport och välkänd musik."
+    },
+    {
+      "name": "P4 Sjuhärad",
+      "url": "https://live1.sr.se/p4sju-aac-32",
+      "description": "P4 Sjuhärad håller dig uppdaterad med lokala nyheter, väder, trafik, sport och välkänd musik. Din lokala kanal – varje dag, året runt."
+    },
+    {
+      "name": "P4 Skaraborg",
+      "url": "https://live1.sr.se/p4skbg-aac-32",
+      "description": "P4 Skaraborg är din lokala radiokanal. Här får du nyheter, väder, trafik, sport och välkänd musik."
+    },
+    {
+      "name": "P4 Stockholm",
+      "url": "https://live1.sr.se/p4sth-aac-32",
+      "description": "P4 Stockholm ger dig lokala nyheter, väder, trafik, sport och välkänd musik. Kanalen som utgår från alla stockholmares vardag."
+    },
+    {
+      "name": "P4 Sörmland",
+      "url": "https://live1.sr.se/p4sorm-aac-32",
+      "description": "P4 Sörmland håller dig uppdaterad på det som händer i länet. Lokala nyheter, väder, trafik, sport och välkänd musik."
+    },
+    {
+      "name": "P4 Uppland",
+      "url": "https://live1.sr.se/p4uppl-aac-32",
+      "description": "P4 Uppland är kanalen med lokala nyheter, väder, trafik, sport och välkänd musik. Håll dig uppdaterad om Uppsala län."
+    },
+    {
+      "name": "P4 Värmland",
+      "url": "https://live1.sr.se/p4vrml-aac-32",
+      "description": "P4 Värmland ger dig lokala nyheter, väder, trafik, sport och välkänd musik. Radiokanalen med Värmland i fokus."
+    },
+    {
+      "name": "P4 Väst",
+      "url": "https://live1.sr.se/p4vast-aac-32",
+      "description": "P4 Väst ger dig lokala nyheter, väder, trafik, sport och välkänd musik. Det senaste från Bohuslän, Norra Älvsborg och Dalsland."
+    },
+    {
+      "name": "P4 Västerbotten",
+      "url": "https://live1.sr.se/p4vbtn-aac-32",
+      "description": "P4 Västerbotten är kanalen som utgår från din vardag. Lokala nyheter, väder, trafik, sport och välkänd musik."
+    },
+    {
+      "name": "P4 Västernorrland",
+      "url": "https://live1.sr.se/p4vnrl-aac-32",
+      "description": "P4 Västernorrland uppdaterar dig med lokala nyheter, väder, trafik, sport och välkänd musik. Nära och på plats där det händer, året runt."
+    },
+    {
+      "name": "P4 Västmanland",
+      "url": "https://live1.sr.se/p4vstm-aac-32",
+      "description": "P4 Västmanland är kanalen som ger dig lokala nyheter, väder, trafik, sport och välkänd musik – varje dag, året runt. Lyssna direkt."
+    },
+    {
+      "name": "P4 Örebro",
+      "url": "https://live1.sr.se/p4oreb-aac-32",
+      "description": "P4 Örebro är radiokanalen som bevakar det som händer i ditt län. Hör lokala nyheter, väder, trafik, sport och välkänd musik."
+    },
+    {
+      "name": "P4 Östergötland",
+      "url": "https://live1.sr.se/p4ostg-aac-32",
+      "description": "P4 Östergötland är kanalen med lokala nyheter, väder, trafik, sport och välkänd musik. Heltäckande bevakning där du bor."
+    },
+    {
+      "name": "Ekot sänder direkt",
+      "url": "https://live1.sr.se/ekotdirekt-aac-32",
+      "description": "Ekots dagliga, längre sändningar med nyheter och fördjupning."
+    },
+    {
+      "name": "P3 Din gata",
+      "url": "https://live1.sr.se/dingata-aac-32",
+      "description": "De hetaste snackisarna, de senaste intervjuerna och den bästa musiken från hiphopvärlden. Bara på P3 Din gata - där hiphop bor."
+    },
+    {
+      "name": "P4 Digital",
+      "url": "https://live1.sr.se/p4digi-mp3-96",
+      "description": "P4 Digitalt är en kanal för digitala eventsändningar."
+    },
+    {
+      "name": "P4 Plus",
+      "url": "https://live1.sr.se/p4plus-aac-32",
+      "description": "P4 Plus ger dig en mix av musik genom årtiondena. Lyssna dygnet runt på musiken du älskar och saknat."
+    },
+    {
+      "name": "P6",
+      "url": "https://live1.sr.se/p6-aac-32",
+      "description": "Sveriges Radios flerspråkiga kanal, med musik och program på flera språk."
+    },
+    {
+      "name": "Radioapans knattekanal",
+      "url": "https://live1.sr.se/knattekanalen-aac-32",
+      "description": "En hel radiokanal med bara barnmusik! Barnens kompis Radioapan håller dig sällskap mellan låtarna."
+    },
+    {
+      "name": "SR Sápmi",
+      "url": "https://live1.sr.se/sameradion-aac-32",
+      "description": "Ođđasat, čiekŋudeapmi ja guoimmuheapmi. Kanála mii guoská sámiide, Sápmái ja eará álgoálbmogiidda. Nyheter, fördjupning och underhållning. En kanal som berör samer, Sápmi och andra urfolk."
+    },
+    {
+      "name": "Sveriges Radio Finska",
+      "url": "https://live1.sr.se/finska-aac-32",
+      "description": "Uutisia, viihdettä, syvennystä. Nyheter, underhållning och fördjupning som håller finskan levande i den svenska vardagen."
+    }
+  ]
+}

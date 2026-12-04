@@ -1,0 +1,141 @@
+{
+  "version": "1.0",
+  "name": "NRK",
+  "channels": [
+    {
+      "name": "P1",
+      "url": "https://lyd.nrk.no/icecast/aac/low/s0w7hwn47m/p1",
+      "description": "National channel. The Stor-Oslo district uses this stream."
+    },
+    {
+      "name": "P1+",
+      "url": "https://lyd.nrk.no/icecast/aac/low/s0w7hwn47m/p1pluss",
+      "description": "Music and talk."
+    },
+    {
+      "name": "P2",
+      "url": "https://lyd.nrk.no/icecast/aac/low/s0w7hwn47m/p2",
+      "description": "Culture and society."
+    },
+    {
+      "name": "P3",
+      "url": "https://lyd.nrk.no/icecast/aac/low/s0w7hwn47m/p3",
+      "description": "Music for a younger audience."
+    },
+    {
+      "name": "P3 Musikk",
+      "url": "https://lyd.nrk.no/icecast/aac/low/s0w7hwn47m/p3musikk",
+      "description": "Music from P3."
+    },
+    {
+      "name": "mP3",
+      "url": "https://lyd.nrk.no/icecast/aac/low/s0w7hwn47m/mp3",
+      "description": "Music through the day."
+    },
+    {
+      "name": "Nyheter",
+      "url": "https://lyd.nrk.no/icecast/aac/low/s0w7hwn47m/nyheter",
+      "description": "News."
+    },
+    {
+      "name": "Radio Super",
+      "url": "https://lyd.nrk.no/icecast/aac/low/s0w7hwn47m/radio_super",
+      "description": "Children's radio."
+    },
+    {
+      "name": "Klassisk",
+      "url": "https://lyd.nrk.no/icecast/aac/low/s0w7hwn47m/klassisk",
+      "description": "Classical music."
+    },
+    {
+      "name": "Sámi radio",
+      "url": "https://lyd.nrk.no/icecast/aac/low/s0w7hwn47m/sapmi",
+      "description": "Sami language radio."
+    },
+    {
+      "name": "Jazz",
+      "url": "https://lyd.nrk.no/icecast/aac/low/s0w7hwn47m/jazz",
+      "description": "Jazz."
+    },
+    {
+      "name": "Folkemusikk",
+      "url": "https://lyd.nrk.no/icecast/aac/low/s0w7hwn47m/folkemusikk",
+      "description": "Folk music."
+    },
+    {
+      "name": "Sport",
+      "url": "https://lyd.nrk.no/icecast/aac/low/s0w7hwn47m/sport",
+      "description": "Sport."
+    },
+    {
+      "name": "P1 Buskerud",
+      "url": "https://lyd.nrk.no/icecast/aac/low/s0w7hwn47m/p1_dk13",
+      "description": "Local programmes from Buskerud."
+    },
+    {
+      "name": "P1 Finnmark",
+      "url": "https://lyd.nrk.no/icecast/aac/low/s0w7hwn47m/p1_dk2",
+      "description": "Local programmes from Finnmark."
+    },
+    {
+      "name": "P1 Hordaland",
+      "url": "https://lyd.nrk.no/icecast/aac/low/s0w7hwn47m/p1_dk8",
+      "description": "Local programmes from Hordaland."
+    },
+    {
+      "name": "P1 Innlandet",
+      "url": "https://lyd.nrk.no/icecast/aac/low/s0w7hwn47m/p1_dk14",
+      "description": "Local programmes from Innlandet."
+    },
+    {
+      "name": "P1 Møre og Romsdal",
+      "url": "https://lyd.nrk.no/icecast/aac/low/s0w7hwn47m/p1_dk6",
+      "description": "Local programmes from Møre og Romsdal."
+    },
+    {
+      "name": "P1 Nordland",
+      "url": "https://lyd.nrk.no/icecast/aac/low/s0w7hwn47m/p1_dk4",
+      "description": "Local programmes from Nordland."
+    },
+    {
+      "name": "P1 Rogaland",
+      "url": "https://lyd.nrk.no/icecast/aac/low/s0w7hwn47m/p1_dk9",
+      "description": "Local programmes from Rogaland."
+    },
+    {
+      "name": "P1 Sogn og Fjordane",
+      "url": "https://lyd.nrk.no/icecast/aac/low/s0w7hwn47m/p1_dk7",
+      "description": "Local programmes from Sogn og Fjordane."
+    },
+    {
+      "name": "P1 Sørlandet",
+      "url": "https://lyd.nrk.no/icecast/aac/low/s0w7hwn47m/p1_dk10",
+      "description": "Local programmes from Sørlandet."
+    },
+    {
+      "name": "P1 Telemark",
+      "url": "https://lyd.nrk.no/icecast/aac/low/s0w7hwn47m/p1_dk11",
+      "description": "Local programmes from Telemark."
+    },
+    {
+      "name": "P1 Troms",
+      "url": "https://lyd.nrk.no/icecast/aac/low/s0w7hwn47m/p1_dk3",
+      "description": "Local programmes from Troms."
+    },
+    {
+      "name": "P1 Trøndelag",
+      "url": "https://lyd.nrk.no/icecast/aac/low/s0w7hwn47m/p1_dk5",
+      "description": "Local programmes from Trøndelag."
+    },
+    {
+      "name": "P1 Vestfold",
+      "url": "https://lyd.nrk.no/icecast/aac/low/s0w7hwn47m/p1_dk12",
+      "description": "Local programmes from Vestfold."
+    },
+    {
+      "name": "P1 Østfold",
+      "url": "https://lyd.nrk.no/icecast/aac/low/s0w7hwn47m/p1_dk15",
+      "description": "Local programmes from Østfold."
+    }
+  ]
+}

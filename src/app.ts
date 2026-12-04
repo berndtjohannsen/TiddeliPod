@@ -1,7 +1,7 @@
 /** Starts the phone and connects the player controls. The lists, popups, and add screen live in their own files. */
-import { wireAdd } from "./add.js";
+import { hideAdd, wireAdd } from "./add.js";
 import { drawChannels } from "./channels.js";
-import { wireDialogs } from "./dialogs.js";
+import { closeConfirm, closeInfo, wireDialogs } from "./dialogs.js";
 import { iconButton, note } from "./dom.js";
 import { clock } from "./format.js";
 import { icons } from "./icons.js";
@@ -126,6 +126,11 @@ export async function start(): Promise<void> {
 
   document.querySelector("#refreshAll")?.addEventListener("click", () => {
     void refreshAll();
+  });
+  document.querySelector("#home")?.addEventListener("click", () => {
+    hideAdd();
+    closeInfo();
+    closeConfirm();
   });
   wireAdd();
   document.querySelector("#settings")?.addEventListener("click", () => {

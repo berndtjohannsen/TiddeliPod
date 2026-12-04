@@ -142,6 +142,107 @@ body {
   font-weight: 600;
 }
 
+/* Station files beside the app. Shown on the Channel tab. */
+.catalog {
+  margin: 0 0 8px;
+}
+
+.catalog[hidden],
+#otherFields[hidden] {
+  display: none;
+}
+
+/* The chosen station stays in reach while the channel list scrolls. */
+.station-bar {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  margin: 0 0 4px;
+  padding: 4px 0;
+  background: #fafafa;
+}
+
+.station-bar button {
+  flex: 0 0 auto;
+  background: #f0f0f0;
+  font: inherit;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.station-bar button[aria-pressed="true"] {
+  background: #1a1a1a;
+  color: #fff;
+}
+
+.station-about {
+  margin: 0 0 8px;
+  color: #5c5c5c;
+  font-size: 0.85rem;
+}
+
+/* A stream that is not in a station file. Quiet, so the station list stays the choice. */
+#otherStream {
+  width: 100%;
+  min-height: 36px;
+  margin: 0 0 4px;
+  padding: 4px 0;
+  background: transparent;
+  color: #5c5c5c;
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+}
+
+#otherStream[aria-expanded="true"] {
+  background: transparent;
+  color: #1a1a1a;
+}
+
+/* One channel. The check adds it, and clearing the check removes it. */
+.catalog-row {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  padding: 6px 0;
+  border-bottom: 1px solid #ececec;
+  cursor: pointer;
+}
+
+.catalog-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.catalog-row .name {
+  display: block;
+  font-weight: 600;
+}
+
+.catalog-row .detail {
+  display: block;
+  overflow: hidden;
+  color: #5c5c5c;
+  font-size: 0.85rem;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* The check is the channel's place in the list. The whole row toggles it. */
+.catalog-row input {
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  flex: 0 0 auto;
+  accent-color: #1a1a1a;
+}
+
 /* The list tab. Hidden unless that tab is selected. */
 .load-list[hidden],
 #addForm[hidden],
@@ -223,10 +324,22 @@ body {
   min-width: 0;
 }
 
-.brand-mark {
+/* Same 28px mark, with a larger tap area that does not shift the title. */
+button.brand-mark {
+  width: 44px;
+  height: 44px;
+  margin: -8px;
+  padding: 8px;
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+button.brand-mark img {
   width: 28px;
   height: 28px;
-  flex: 0 0 auto;
+  display: block;
 }
 
 .top h1 {
