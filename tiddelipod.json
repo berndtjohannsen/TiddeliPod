@@ -30,12 +30,6 @@
     },
     {
       "type": "live",
-      "name": "P4 Blekinge",
-      "url": "https://live1.sr.se/p4blek-aac-32",
-      "description": "P4 Blekinge är en kanal som utgår från din vardag. Lyssna på nyheter, väder, trafik, sport och välkänd musik."
-    },
-    {
-      "type": "live",
       "name": "P2",
       "url": "https://live1.sr.se/p2-aac-32",
       "description": "P2 är kanalen som erbjuder avkopplande klassisk musik, folkmusik samt jazz dygnet runt. Lyssna och njut."
@@ -48,7 +42,15 @@
     },
     {
       "type": "rss",
-      "url": "https://feed.pod.space/kapitalet",
+      "url": "http://api.kaltura.nordu.net/api_v3/getFeed.php?partnerId=302&feedId=0_z3isul3r",
+      "playedEpisodes": [],
+      "playbackPositions": {
+        "http://api.kltr.nordu.net/p/302/sp/30200/playManifest/entryId/0_dqflv070/flavorId/0_7xthbeua/protocol/http/format/url/a.mp3?clientTag=feed:0_z3isul3r": 24
+      }
+    },
+    {
+      "type": "rss",
+      "url": "https://podcast.stream.schibsted.media/svd/267316212?podcast",
       "playedEpisodes": [],
       "playbackPositions": {}
     }

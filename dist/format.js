@@ -92,3 +92,110 @@ export function readableDescription(value) {
         .filter((item) => item.length > 0);
     return parts.join("\n\n") || "No description.";
 }
+/** The description as text with its http and https addresses kept as links. */
+export function descriptionFragment(value) {
+    const fragment = document.createDocumentFragment();
+    const trimmed = value.trim();
+    if (!trimmed) {
+        return fragment;
+    }
+    if (!trimmed.includes("<")) {
+        fragment.append(linkedText(trimmed));
+        return fragment;
+    }
+    const doc = new DOMParser().parseFromString(trimmed, "text/html");
+    const blocks = [...doc.body.children].filter((item) => item.tagName === "P" || item.tagName === "LI" || item.tagName === "DIV");
+    const sources = blocks.length > 0 ? blocks : [doc.body];
+    let started = false;
+    for (const block of sources) {
+        const piece = document.createDocumentFragment();
+        appendLinked(piece, block);
+        if (!(piece.textContent ?? "").trim()) {
+            continue;
+        }
+        if (started) {
+            fragment.append("\n\n");
+        }
+        started = true;
+        fragment.append(piece);
+    }
+    return fragment;
+}
+/** One http or https address. Anything else stays ordinary text. */
+function textLink(href, label) {
+    const link = document.createElement("a");
+    link.href = href;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    link.textContent = label;
+    return link;
+}
+/** Copy text and turn bare addresses into links. */
+function linkedText(text) {
+    const fragment = document.createDocumentFragment();
+    const pattern = /https?:\/\/[^\s<>"']+/g;
+    let last = 0;
+    for (const match of text.matchAll(pattern)) {
+        const start = match.index ?? 0;
+        const raw = match[0];
+        const href = raw.replace(/[),.;:!?]+$/u, "");
+        if (start > last) {
+            fragment.append(text.slice(last, start));
+        }
+        const address = httpUrl(href);
+        if (address) {
+            fragment.append(textLink(address, href));
+            fragment.append(raw.slice(href.length));
+        }
+        else {
+            fragment.append(raw);
+        }
+        last = start + raw.length;
+    }
+    if (last < text.length) {
+        fragment.append(text.slice(last));
+    }
+    return fragment;
+}
+/** Copy one HTML node. A real link stays a link. Other markup becomes text. */
+function appendLinked(fragment, node) {
+    if (node.nodeType === Node.TEXT_NODE) {
+        fragment.append(linkedText(node.textContent ?? ""));
+        return;
+    }
+    if (!(node instanceof HTMLElement)) {
+        return;
+    }
+    if (node.tagName === "BR") {
+        fragment.append("\n");
+        return;
+    }
+    if (node.tagName === "A") {
+        const href = httpUrl(node.getAttribute("href") ?? "");
+        const label = (node.textContent ?? "").replace(/\s+/g, " ").trim();
+        if (href) {
+            fragment.append(textLink(href, label || href));
+            return;
+        }
+    }
+    for (const child of node.childNodes) {
+        appendLinked(fragment, child);
+    }
+}
+/** The feed description as readable text, or nothing when the feed has none. */
+export function aboutText(value) {
+    const text = readableDescription(value);
+    return text === "No description." ? "" : text;
+}
+/** The opening of a long description. Empty when the whole text already fits. */
+export function descriptionPreview(value, limit = 160) {
+    const flat = value.replace(/\s+/g, " ").trim();
+    if (flat.length <= limit) {
+        return "";
+    }
+    let cut = flat.lastIndexOf(" ", limit);
+    if (cut < Math.floor(limit * 0.6)) {
+        cut = limit;
+    }
+    return `${flat.slice(0, cut).trimEnd()}…`;
+}

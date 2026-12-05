@@ -2,6 +2,10 @@
 function text(parent, selector) {
     return parent?.querySelector(selector)?.textContent?.trim() ?? "";
 }
+/** The show's own description. Some feeds only fill the iTunes summary. */
+function channelText(channel) {
+    return text(channel, "description") || text(channel, "itunes\\:summary");
+}
 /** Turn an RSS document into episodes. Items without audio are skipped. */
 export function parseRss(xml) {
     const doc = new DOMParser().parseFromString(xml, "application/xml");
@@ -23,7 +27,7 @@ export function parseRss(xml) {
     }
     return {
         title: text(channel, "title"),
-        description: text(channel, "description"),
+        description: channelText(channel),
         link: text(channel, "link"),
         episodes,
     };

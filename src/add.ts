@@ -1,6 +1,6 @@
 import { drawChannels } from "./channels.js";
 import { note } from "./dom.js";
-import { emptyPodcast, httpUrl } from "./format.js";
+import { emptyPodcast, httpUrl, published } from "./format.js";
 import { exportList, importList, rememberChannel, rememberPodcast } from "./library.js";
 import type { ImportResult } from "./library.js";
 import { drawPodcasts, refreshPodcast } from "./podcasts.js";
@@ -12,6 +12,9 @@ let addKind: "podcast" | "channel" | "file" = "podcast";
 
 /** The Channel tab keeps the station list up. Other stream opens the address form. */
 let otherStreamOpen = false;
+
+/** A newer name search replaces an older one that is still waiting. */
+let searchTicket = 0;
 
 /** Open the add screen in place of the player and the lists. */
 export function showAdd(): void {
@@ -72,19 +75,28 @@ function syncAddKind(): void {
   if (catalog) {
     catalog.hidden = addKind !== "channel";
   }
+  const subscribed = document.querySelector<HTMLElement>("#subscribed");
+  if (subscribed) {
+    subscribed.hidden = addKind !== "podcast";
+  }
   if (addKind === "channel") {
     void showStations();
   }
+  if (addKind !== "podcast") {
+    clearPodcastResults();
+  }
+  syncPodcastAction();
   for (const field of document.querySelectorAll<HTMLElement>(".field[data-kind]")) {
     field.hidden = field.dataset.kind !== addKind;
   }
 }
 
-/** Keep the address form with the open tab. On Channel it sits under Other stream. */
+/** Keep the address form with the open tab. On Podcast it stays above the list. On Channel it sits under Other stream. */
 function placeForm(): void {
   const form = document.querySelector<HTMLElement>("#addForm");
   const slot = document.querySelector<HTMLElement>("#otherFields");
   const load = document.querySelector<HTMLElement>(".load-list");
+  const subscribed = document.querySelector<HTMLElement>("#subscribed");
   const toggle = document.querySelector<HTMLButtonElement>("#otherStream");
   if (!form || !slot || !load) {
     return;
@@ -95,7 +107,7 @@ function placeForm(): void {
     slot.hidden = false;
     form.hidden = false;
   } else {
-    load.before(form);
+    (subscribed ?? load).before(form);
     slot.hidden = true;
     form.hidden = addKind !== "podcast";
   }
@@ -106,12 +118,14 @@ function placeForm(): void {
 
 /** Empty the add form. */
 function clearAddForm(): void {
+  clearPodcastResults();
   for (const id of ["addRss", "addName", "addAudio", "addAbout", "listUrl"]) {
     const input = document.querySelector<HTMLInputElement>(`#${id}`);
     if (input) {
       input.value = "";
     }
   }
+  syncPodcastAction();
 }
 
 /** Show or clear the add form's own message. */
@@ -160,25 +174,183 @@ function setLine(id: string, message: string): void {
   line.textContent = message;
 }
 
+/** The podcast button searches a name and adds an address. */
+function syncPodcastAction(): void {
+  const button = document.querySelector("#addSave");
+  if (!button) {
+    return;
+  }
+  if (addKind !== "podcast") {
+    button.textContent = "Add";
+    return;
+  }
+  const raw = document.querySelector<HTMLInputElement>("#addRss")?.value.trim() ?? "";
+  button.textContent = raw !== "" && !httpUrl(raw) ? "Search" : "Add";
+}
+
+/** Hide the podcast search list. */
+function clearPodcastResults(): void {
+  searchTicket += 1;
+  const list = document.querySelector<HTMLElement>("#podcastResults");
+  if (!list) {
+    return;
+  }
+  list.replaceChildren();
+  list.hidden = true;
+}
+
+/** One show from the podcast name search. */
+interface PodcastHit {
+  name: string;
+  artist: string;
+  feedUrl: string;
+  episodes: number;
+  updated: string;
+}
+
+/** Add one podcast address. An address already listed is kept. */
+function addPodcast(url: string): boolean {
+  if (state.podcasts.some((podcast) => podcast.url === url)) {
+    setAddError("That podcast is already in the list.");
+    return false;
+  }
+  state.podcasts.push(emptyPodcast(url));
+  rememberPodcast(url);
+  drawPodcasts();
+  setAddError("");
+  note("Added the podcast.");
+  void refreshPodcast(url);
+  return true;
+}
+
+/** Search by name and list shows the user can add. */
+async function searchPodcasts(name: string): Promise<void> {
+  const ticket = ++searchTicket;
+  setAddError("");
+  const list = document.querySelector<HTMLElement>("#podcastResults");
+  if (list) {
+    list.replaceChildren();
+    list.hidden = false;
+    const waiting = document.createElement("p");
+    waiting.className = "feed-error";
+    waiting.textContent = "Searching…";
+    list.append(waiting);
+  }
+  let hits: PodcastHit[] = [];
+  try {
+    const response = await fetch(
+      `https://itunes.apple.com/search?term=${encodeURIComponent(name)}&entity=podcast&limit=25`,
+    );
+    if (!response.ok) {
+      throw new Error(String(response.status));
+    }
+    hits = readPodcastHits(await response.json());
+  } catch {
+    if (ticket !== searchTicket || addKind !== "podcast") {
+      return;
+    }
+    clearPodcastResults();
+    setAddError("The search could not be completed.");
+    return;
+  }
+  if (ticket !== searchTicket || addKind !== "podcast") {
+    return;
+  }
+  if (hits.length === 0) {
+    clearPodcastResults();
+    setAddError("No podcasts found with that name.");
+    return;
+  }
+  renderPodcastHits(hits);
+}
+
+/** Shows from an iTunes search response, keeping those that have a feed. */
+function readPodcastHits(data: unknown): PodcastHit[] {
+  if (typeof data !== "object" || data === null || !("results" in data)) {
+    return [];
+  }
+  const results = (data as { results: unknown }).results;
+  if (!Array.isArray(results)) {
+    return [];
+  }
+  const hits: PodcastHit[] = [];
+  for (const item of results) {
+    if (typeof item !== "object" || item === null) {
+      continue;
+    }
+    const record = item as {
+      collectionName?: unknown;
+      artistName?: unknown;
+      feedUrl?: unknown;
+      trackCount?: unknown;
+      releaseDate?: unknown;
+    };
+    const feedUrl = typeof record.feedUrl === "string" ? httpUrl(record.feedUrl) : "";
+    const name = typeof record.collectionName === "string" ? record.collectionName.trim() : "";
+    if (!feedUrl || !name || hits.some((hit) => hit.feedUrl === feedUrl)) {
+      continue;
+    }
+    const artist = typeof record.artistName === "string" ? record.artistName.trim() : "";
+    const episodes = typeof record.trackCount === "number" ? record.trackCount : 0;
+    const updated = typeof record.releaseDate === "string" ? published(record.releaseDate) : "";
+    hits.push({ name, artist, feedUrl, episodes, updated });
+  }
+  return hits;
+}
+
+/** Draw the search hits. Choosing one adds its feed. */
+function renderPodcastHits(hits: PodcastHit[]): void {
+  const list = document.querySelector<HTMLElement>("#podcastResults");
+  if (!list) {
+    return;
+  }
+  list.replaceChildren();
+  list.hidden = false;
+  for (const hit of hits) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "podcast-hit";
+    const name = document.createElement("span");
+    name.className = "name";
+    name.textContent = hit.name;
+    const detail = document.createElement("span");
+    detail.className = "detail";
+    const count = hit.episodes === 1 ? "1 episode" : `${hit.episodes} episodes`;
+    const parts = [hit.artist, count];
+    if (hit.updated) {
+      parts.push(hit.updated);
+    }
+    detail.textContent = parts.filter((part) => part !== "").join(" · ");
+    button.append(name, detail);
+    button.addEventListener("click", () => {
+      addPodcast(hit.feedUrl);
+    });
+    list.append(button);
+  }
+}
+
 /** Add the podcast or channel from the form. An address already listed is kept. */
 function submitAdd(event: Event): void {
   event.preventDefault();
   if (addKind === "podcast") {
-    const url = httpUrl(document.querySelector<HTMLInputElement>("#addRss")?.value ?? "");
-    if (!url) {
-      setAddError("Enter an http or https address.");
+    const raw = document.querySelector<HTMLInputElement>("#addRss")?.value.trim() ?? "";
+    if (!raw) {
+      setAddError("Enter a podcast name or an RSS address.");
       return;
     }
-    if (state.podcasts.some((podcast) => podcast.url === url)) {
-      setAddError("That podcast is already in the list.");
+    const url = httpUrl(raw);
+    if (url) {
+      clearPodcastResults();
+      if (addPodcast(url)) {
+        const input = document.querySelector<HTMLInputElement>("#addRss");
+        if (input) {
+          input.value = "";
+        }
+        syncPodcastAction();
+      }
       return;
     }
-    state.podcasts.push(emptyPodcast(url));
-    rememberPodcast(url);
-    drawPodcasts();
-    hideAdd();
-    note("Added the podcast.");
-    void refreshPodcast(url);
+    void searchPodcasts(raw);
     return;
   }
   const name = document.querySelector<HTMLInputElement>("#addName")?.value.trim() ?? "";
@@ -199,7 +371,13 @@ function submitAdd(event: Event): void {
   state.channels.push({ name, url, description });
   rememberChannel(name, url, description);
   drawChannels();
-  hideAdd();
+  setAddError("");
+  for (const id of ["addName", "addAudio", "addAbout"]) {
+    const input = document.querySelector<HTMLInputElement>(`#${id}`);
+    if (input) {
+      input.value = "";
+    }
+  }
   note(`Added ${name}.`);
 }
 
@@ -337,6 +515,9 @@ export function wireAdd(): void {
   });
   document.querySelector("#addForm")?.addEventListener("submit", (event) => {
     submitAdd(event);
+  });
+  document.querySelector("#addRss")?.addEventListener("input", () => {
+    syncPodcastAction();
   });
   const file = document.querySelector<HTMLInputElement>("#listFile");
   file?.addEventListener("change", () => {

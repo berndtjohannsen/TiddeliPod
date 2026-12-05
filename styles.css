@@ -130,6 +130,127 @@ body {
   display: none;
 }
 
+/* Podcast name search. A row adds that show's feed. */
+.podcast-results {
+  margin: 0 0 12px;
+}
+
+.podcast-results[hidden] {
+  display: none;
+}
+
+.podcast-hit {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 0;
+  border: 0;
+  border-bottom: 1px solid #ececec;
+  border-radius: 0;
+  background: transparent;
+  text-align: left;
+  font: inherit;
+}
+
+.podcast-hit .name {
+  font-weight: 600;
+}
+
+.podcast-hit .detail {
+  display: block;
+  width: 100%;
+  overflow: hidden;
+  color: #5c5c5c;
+  font-size: 0.85rem;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* Podcasts already subscribed. The Podcast tab lists them under the search. */
+.subscribed {
+  margin: 16px 0 0;
+}
+
+.subscribed[hidden] {
+  display: none;
+}
+
+.subscribed h3 {
+  margin: 0 0 4px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #5c5c5c;
+}
+
+.subscribed-empty {
+  margin: 8px 0;
+  color: #5c5c5c;
+  font-size: 0.9rem;
+}
+
+.subscribed-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+  min-height: 44px;
+  padding: 6px 0;
+  border-bottom: 1px solid #ececec;
+}
+
+.subscribed-row .catalog-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.subscribed-row .name {
+  font-weight: 600;
+}
+
+.subscribed-row .detail {
+  display: block;
+  overflow: hidden;
+  color: #5c5c5c;
+  font-size: 0.85rem;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* The feed description. A long one is shortened until more is used. */
+.subscribed-about {
+  margin: 4px 0 0;
+  color: #5c5c5c;
+  font-size: 0.85rem;
+  line-height: 1.35;
+  white-space: pre-wrap;
+}
+
+.subscribed-about a,
+#infoBody a {
+  color: inherit;
+  overflow-wrap: anywhere;
+  text-decoration: underline;
+}
+
+.subscribed-row button.text-more {
+  display: block;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  padding: 2px 0 0;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-align: left;
+  text-decoration: underline;
+}
+
+.subscribed-row button {
+  flex: 0 0 auto;
+  min-width: 44px;
+}
+
 #addSave,
 #listLoad,
 #listFetch,

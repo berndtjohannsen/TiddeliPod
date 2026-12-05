@@ -116,8 +116,9 @@
         <div id="catalogList"></div>
       </section>
       <form id="addForm">
-        <label class="field" data-kind="podcast">RSS address
-          <input id="addRss" type="url" inputmode="url" autocomplete="off" placeholder="https://">
+        <!-- A name is searched. An address is added directly. -->
+        <label class="field" data-kind="podcast">Name or RSS address
+          <input id="addRss" type="text" autocomplete="off" placeholder="Name or https://">
         </label>
         <label class="field" data-kind="channel" hidden>Name
           <input id="addName" type="text" autocomplete="off">
@@ -129,8 +130,14 @@
           <input id="addAbout" type="text" autocomplete="off">
         </label>
         <p id="addError" class="feed-error" hidden></p>
+        <div id="podcastResults" class="podcast-results" hidden></div>
         <button id="addSave" type="submit">Add</button>
       </form>
+      <!-- Podcasts already in the list. Shown on the Podcast tab. -->
+      <section id="subscribed" class="subscribed" hidden>
+        <h3>Subscribed</h3>
+        <div id="subscribedList"></div>
+      </section>
       <!-- Download the config, or load one. File or address is chosen after Load. -->
       <section class="load-list" aria-label="Config file" hidden>
         <button id="configDownload" type="button">Download</button>

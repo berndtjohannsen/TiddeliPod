@@ -1,4 +1,4 @@
-import { readableDescription } from "./format.js";
+import { descriptionFragment, readableDescription } from "./format.js";
 import type { Podcast } from "./types.js";
 
 /** The removal that is waiting for a yes. */
@@ -43,7 +43,10 @@ export function showInfo(podcast: Podcast): void {
     return;
   }
   title.textContent = podcast.title;
-  body.textContent = readableDescription(podcast.description);
+  body.replaceChildren(descriptionFragment(podcast.description));
+  if (!(body.textContent ?? "").trim()) {
+    body.textContent = readableDescription(podcast.description);
+  }
   if (podcast.link) {
     link.hidden = false;
     link.href = podcast.link;
