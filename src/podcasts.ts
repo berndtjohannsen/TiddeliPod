@@ -1,11 +1,12 @@
 import { drawChannels } from "./channels.js";
+import { failureReason, log } from "./settings.js";
 import { askRemove, showInfo } from "./dialogs.js";
 import { note, paint } from "./dom.js";
 import { aboutText, clock, descriptionFragment, descriptionPreview, episodeSummary, emptyPodcast, hostOf, published } from "./format.js";
 import { icons } from "./icons.js";
 import { forgetFeed, keepPosition, rememberPlayed } from "./library.js";
 import { parseRss } from "./rss.js";
-import { player, state } from "./session.js";
+import { askCast, castControl, castView, player, sounding, state } from "./session.js";
 import { syncTransport } from "./transport.js";
 import type { Episode, Podcast } from "./types.js";
 
@@ -14,9 +15,18 @@ async function loadPodcast(url: string): Promise<Podcast> {
   try {
     const response = await fetch(url);
     if (!response.ok) {
-      throw new Error(`The feed replied ${response.status}.`);
+      log("information", `Could not read ${url}.`);
+      log("debug", `The publisher replied ${response.status} for ${url}.`);
+      return {
+        ...emptyPodcast(url),
+        error: "This browser cannot read this feed yet.",
+      };
     }
     const parsed = parseRss(await response.text());
+    log("debug", `Read ${url}.`);
+    if (parsed.episodes.length === 0) {
+      log("information", `No audio episodes in ${url}.`);
+    }
     return {
       url,
       title: parsed.title || hostOf(url),
@@ -25,7 +35,9 @@ async function loadPodcast(url: string): Promise<Podcast> {
       episodes: parsed.episodes,
       error: parsed.episodes.length === 0 ? "This feed has no audio episodes." : "",
     };
-  } catch {
+  } catch (error) {
+    log("information", `Could not read ${url}.`);
+    log("debug", `The browser could not read ${url}. ${failureReason(error)}`);
     return {
       ...emptyPodcast(url),
       error: "This browser cannot read this feed yet.",
@@ -265,7 +277,7 @@ function episodeRow(feedUrl: string, episode: Episode): HTMLElement {
   const play = document.createElement("button");
   play.type = "button";
   play.setAttribute("aria-label", `Play ${episode.title}`);
-  const playingThis = state.track.kind === "episode" && state.track.url === episode.audioUrl && !player.paused;
+  const playingThis = state.track.kind === "episode" && state.track.url === episode.audioUrl && sounding(episode.audioUrl);
   paint(play, playingThis ? icons.pause : icons.play);
   play.addEventListener("click", () => {
     void onEpisode(episode);
@@ -320,14 +332,19 @@ function episodeRow(feedUrl: string, episode: Episode): HTMLElement {
 
 /** Play or pause a podcast episode. Pause keeps the place. */
 export async function onEpisode(episode: Episode): Promise<void> {
-  const already = state.track.kind === "episode" && state.track.url === episode.audioUrl && !player.paused;
+  const already = state.track.kind === "episode" && state.track.url === episode.audioUrl && sounding(episode.audioUrl);
   if (already) {
     holdEpisode();
+    log("information", `Paused ${episode.title}.`);
     return;
   }
   state.track = { kind: "episode", url: episode.audioUrl, title: episode.title };
   try {
-    await player.playEpisode(episode.audioUrl, state.positions.get(episode.audioUrl) ?? 0);
+    if (!(await askCast(episode.audioUrl))) {
+      await player.playEpisode(episode.audioUrl, state.positions.get(episode.audioUrl) ?? 0);
+    }
+    log("information", `Playing ${episode.title}.`);
+    log("debug", episode.audioUrl);
   } catch {
     state.track = { kind: "none" };
     note("Could not play this episode.");
@@ -342,7 +359,9 @@ export function holdEpisode(): void {
   if (state.track.kind !== "episode") {
     return;
   }
-  keepPosition(state.track.url, player.currentTime);
+  const seconds = castView.connected && castView.url === state.track.url ? castView.currentTime : player.currentTime;
+  keepPosition(state.track.url, seconds);
+  castControl()?.hold();
   player.pause();
   syncTransport();
   drawPodcasts();

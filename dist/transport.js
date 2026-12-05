@@ -1,7 +1,7 @@
 import { clock } from "./format.js";
 import { icons, skipIcon } from "./icons.js";
 import { iconButton, paint, setDisabled } from "./dom.js";
-import { jumpSeconds, player, state } from "./session.js";
+import { castView, jumpSeconds, player, state } from "./session.js";
 /** True when the current sound is a live channel. */
 function liveOn() {
     return state.track.kind === "live";
@@ -10,11 +10,15 @@ function liveOn() {
 export function syncTransport() {
     const live = liveOn();
     const hasTrack = state.track.kind !== "none";
-    const playing = hasTrack && !player.paused;
+    const trackUrl = state.track.kind === "none" ? "" : state.track.url;
+    const remote = castView.connected && castView.url !== "" && trackUrl !== "" && castView.url === trackUrl;
+    const playing = remote ? !castView.paused : hasTrack && !player.paused;
+    const currentTime = remote ? castView.currentTime : player.currentTime;
+    const duration = remote ? castView.duration : player.duration;
     syncPlayButton(playing, hasTrack);
     setDisabled("back", live || !hasTrack);
     setDisabled("forward", live || !hasTrack);
-    setDisabled("position", live || !hasTrack || player.duration <= 0);
+    setDisabled("position", live || !hasTrack || duration <= 0);
     setDisabled("speed", live || !hasTrack);
     const title = document.querySelector("#nowPlaying");
     if (title) {
@@ -31,12 +35,12 @@ export function syncTransport() {
     const elapsed = document.querySelector("#elapsed");
     const length = document.querySelector("#length");
     if (elapsed && length) {
-        elapsed.textContent = live ? "0:00" : clock(player.currentTime);
-        length.textContent = live ? "0:00" : clock(player.duration);
+        elapsed.textContent = live ? "0:00" : clock(currentTime);
+        length.textContent = live ? "0:00" : clock(duration);
     }
     const slider = document.querySelector("#position");
-    if (slider && !state.seeking && player.duration > 0 && !live) {
-        slider.value = String((player.currentTime / player.duration) * 1000);
+    if (slider && !state.seeking && duration > 0 && !live) {
+        slider.value = String((currentTime / duration) * 1000);
     }
 }
 /** The one transport button shows play or pause. */

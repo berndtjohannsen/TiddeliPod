@@ -27,29 +27,33 @@ export function closeConfirm() {
         panel.hidden = true;
     }
 }
-/** Open the description panel. */
-export function showInfo(podcast) {
+/** Open the description panel for a channel or a podcast. The website line is optional. */
+export function showAbout(title, description, link = "") {
     const panel = document.querySelector("#info");
-    const title = document.querySelector("#infoTitle");
+    const heading = document.querySelector("#infoTitle");
     const body = document.querySelector("#infoBody");
-    const link = document.querySelector("#infoLink");
-    if (!panel || !title || !body || !link) {
+    const site = document.querySelector("#infoLink");
+    if (!panel || !heading || !body || !site) {
         return;
     }
-    title.textContent = podcast.title;
-    body.replaceChildren(descriptionFragment(podcast.description));
+    heading.textContent = title;
+    body.replaceChildren(descriptionFragment(description));
     if (!(body.textContent ?? "").trim()) {
-        body.textContent = readableDescription(podcast.description);
+        body.textContent = readableDescription(description);
     }
-    if (podcast.link) {
-        link.hidden = false;
-        link.href = podcast.link;
-        link.textContent = podcast.link;
+    if (link) {
+        site.hidden = false;
+        site.href = link;
+        site.textContent = link;
     }
     else {
-        link.hidden = true;
+        site.hidden = true;
     }
     panel.hidden = false;
+}
+/** Open the description panel for a podcast. */
+export function showInfo(podcast) {
+    showAbout(podcast.title, podcast.description, podcast.link);
 }
 /** Wire the confirm and info popups. Backdrop, Cancel, and Escape leave the list as it is. */
 export function wireDialogs() {

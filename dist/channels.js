@@ -1,8 +1,9 @@
-import { askRemove } from "./dialogs.js";
+import { askRemove, showAbout } from "./dialogs.js";
 import { note, paint } from "./dom.js";
+import { log } from "./settings.js";
 import { icons } from "./icons.js";
 import { forgetFeed } from "./library.js";
-import { player, state } from "./session.js";
+import { askCast, castControl, player, sounding, state } from "./session.js";
 import { syncTransport } from "./transport.js";
 /** Draw the channel list. */
 export function drawChannels() {
@@ -17,7 +18,7 @@ export function drawChannels() {
         const play = document.createElement("button");
         play.type = "button";
         play.setAttribute("aria-label", `Play ${channel.name}`);
-        const playingThis = state.track.kind === "live" && state.track.url === channel.url && !player.paused;
+        const playingThis = state.track.kind === "live" && state.track.url === channel.url && sounding(channel.url);
         paint(play, playingThis ? icons.stop : icons.play);
         play.addEventListener("click", () => {
             void onChannel(channel);
@@ -27,10 +28,15 @@ export function drawChannels() {
         const name = document.createElement("div");
         name.className = "name";
         name.textContent = channel.name;
-        const detail = document.createElement("div");
-        detail.className = "detail";
-        detail.textContent = channel.description;
-        text.append(name, detail);
+        text.append(name);
+        const info = document.createElement("button");
+        info.type = "button";
+        info.setAttribute("aria-label", `About ${channel.name}`);
+        paint(info, icons.info);
+        info.hidden = channel.description.trim() === "";
+        info.addEventListener("click", () => {
+            showAbout(channel.name, channel.description);
+        });
         const remove = document.createElement("button");
         remove.type = "button";
         remove.className = "remove";
@@ -41,7 +47,7 @@ export function drawChannels() {
                 dropChannel(channel.url);
             });
         });
-        row.append(play, text, remove);
+        row.append(play, text, info, remove);
         const entry = document.createElement("div");
         entry.className = "entry";
         entry.append(row);
@@ -61,14 +67,20 @@ export function dropChannel(url) {
 }
 /** Start or stop a live channel. There is no buffered pause. */
 export async function onChannel(channel) {
-    const already = state.track.kind === "live" && state.track.url === channel.url && !player.paused;
+    const already = state.track.kind === "live" && state.track.url === channel.url && sounding(channel.url);
     if (already) {
+        castControl()?.stop();
         player.stopLive();
+        log("information", `Stopped ${channel.name}.`);
     }
     else {
         state.track = { kind: "live", url: channel.url, title: channel.name };
         try {
-            await player.startLive(channel.url);
+            if (!(await askCast(channel.url))) {
+                await player.startLive(channel.url);
+            }
+            log("information", `Playing ${channel.name}.`);
+            log("debug", channel.url);
         }
         catch {
             state.track = { kind: "none" };

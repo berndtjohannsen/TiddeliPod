@@ -80,8 +80,35 @@ body {
   font-weight: 600;
 }
 
-#addBack svg {
+#addBack svg,
+#settingsBack svg {
   transform: rotate(180deg);
+}
+
+/* The settings log. Information lines are always shown. Debug lines appear only while debug is on. */
+.log-hint {
+  margin: 0 0 12px;
+  color: #5c5c5c;
+  font-size: 0.85rem;
+}
+
+.log-lines {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.log-lines li {
+  padding: 6px 0;
+  border-bottom: 1px solid #ececec;
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}
+
+.log-lines time {
+  display: block;
+  color: #5c5c5c;
+  font-size: 0.75rem;
 }
 
 .kind {
@@ -428,6 +455,8 @@ body {
 
 /* Header with the mark, the name, the version, and the icon buttons. */
 .top {
+  position: relative;
+  z-index: 1;
   flex: 0 0 auto;
   display: flex;
   align-items: center;
@@ -474,8 +503,58 @@ button.brand-mark img {
 }
 
 .top-actions {
+  position: relative;
   display: flex;
   gap: 4px;
+}
+
+/* Times for the sleep timer. It hangs under the moon. */
+.sleep-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  min-width: 148px;
+  padding: 4px;
+  background: #fff;
+  border: 1px solid #e4e4e4;
+  border-radius: 12px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+}
+
+.sleep-menu[hidden] {
+  display: none;
+}
+
+.sleep-menu button {
+  min-height: 40px;
+  padding: 8px 12px;
+  font: inherit;
+  text-align: left;
+}
+
+#sleep {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+}
+
+#sleep[aria-pressed="true"] {
+  width: auto;
+  padding-right: 10px;
+  background: #ececec;
+}
+
+/* Minutes still left, beside the moon. */
+#sleep .sleep-left {
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
 }
 
 /* A short message for actions that are not in this step. */
@@ -510,8 +589,41 @@ button.brand-mark img {
 }
 
 .outputs {
+  position: relative;
   display: flex;
   flex: 0 0 auto;
+}
+
+/* Speakers already connected. One full line each, across the player. */
+.speaker-menu {
+  left: auto;
+  right: 0;
+  width: min(390px, calc(100vw - 48px));
+  max-height: 280px;
+  overflow: auto;
+}
+
+.speaker-menu button {
+  flex-shrink: 0;
+  height: auto;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.speaker-menu button[aria-pressed="true"],
+#bluetooth[aria-pressed="true"],
+#chromecast[aria-pressed="true"] {
+  background: #ececec;
+}
+
+/* In the page so Chromecast can use it. It is not a visible control. */
+.cast-audio {
+  position: absolute;
+  width: 0;
+  height: 0;
+  opacity: 0;
+  pointer-events: none;
 }
 
 /* The play controls sit in one rounded card. */

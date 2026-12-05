@@ -64,6 +64,41 @@ function loadDeviceSettings() {
         return { volume: 1, speed: 1 };
     }
 }
+/** What the connected Chromecast device is doing. The laptop player stays separate. */
+export const castView = {
+    connected: false,
+    url: "",
+    paused: true,
+    currentTime: 0,
+    duration: 0,
+};
+/** The Chromecast code registers this when the sender is ready. */
+let castCommands = null;
+/** Remember the commands for a connected device. */
+export function setCastControl(next) {
+    castCommands = next;
+}
+/** Commands for the device, or nothing when no device is connected. */
+export function castControl() {
+    return castView.connected ? castCommands : null;
+}
+/** True when this address is sounding here or on the Chromecast device. */
+export function sounding(url) {
+    if (castView.connected && castView.url === url && !castView.paused) {
+        return true;
+    }
+    return state.track.kind !== "none" && state.track.url === url && !player.paused;
+}
+/** Offers the next choice to Chromecast when a device is connected. Registered at startup. */
+let castOffer = async () => false;
+/** The Chromecast code registers this when the icon is available. */
+export function setCastOffer(offer) {
+    castOffer = offer;
+}
+/** True when Chromecast took this address, so the laptop should stay quiet. */
+export function askCast(url) {
+    return castOffer(url);
+}
 /** Remember the preferences. The controls still work for this visit when storage is unavailable. */
 function writeDeviceSettings() {
     try {

@@ -1,4 +1,5 @@
 import { note } from "./dom.js";
+import { failureReason, log } from "./settings.js";
 import { emptyPodcast } from "./format.js";
 import { state } from "./session.js";
 /** The starting list. A local server can also write this file. */
@@ -216,9 +217,11 @@ async function saveNow() {
     try {
         while (unsaved) {
             unsaved = false;
-            const stored = storeLibrary();
+            const stored = libraryStoreDetail();
             const written = await writeLibraryFile();
-            if (!stored && !written) {
+            if (stored && written) {
+                log("debug", stored);
+                log("debug", written);
                 note("Could not save the list.");
                 break;
             }
@@ -248,15 +251,22 @@ function readStoredLibrary() {
 }
 /** Remember the list in this browser. An empty list is kept, so a refresh does not restore the file. */
 function storeLibrary() {
+    return libraryStoreDetail() === "";
+}
+/** Empty when the browser kept the list. Otherwise the reason, for the debug log. */
+function libraryStoreDetail() {
     try {
         localStorage.setItem(storedKey, JSON.stringify(libraryBody()));
-        return true;
+        return "";
     }
-    catch {
-        return false;
+    catch (error) {
+        return `The browser store refused the list. ${failureReason(error)}`;
     }
 }
-/** Write the file when a server accepts it. A public page has no such server. */
+/**
+ * Empty when a server accepted the file. Otherwise the reason.
+ * A public page has no such server. That is quiet unless the browser copy also failed.
+ */
 async function writeLibraryFile() {
     try {
         const response = await fetch(libraryUrl, {
@@ -265,10 +275,16 @@ async function writeLibraryFile() {
             body: JSON.stringify(libraryBody()),
         });
         const body = await response.json().catch(() => null);
-        return response.ok && isRecord(body) && body.ok === true;
+        if (!response.ok) {
+            return `The list file replied ${response.status}.`;
+        }
+        if (!isRecord(body) || body.ok !== true) {
+            return "The list file did not accept the list.";
+        }
+        return "";
     }
-    catch {
-        return false;
+    catch (error) {
+        return `The list file was not reached. ${failureReason(error)}`;
     }
 }
 /** The file body: list version, its description, and the feeds. */

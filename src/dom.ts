@@ -1,3 +1,5 @@
+import { log } from "./settings.js";
+
 /** Put one of the fixed icons into a button. */
 export function paint(button: HTMLButtonElement, icon: string): void {
   button.innerHTML = icon;
@@ -13,8 +15,9 @@ export function iconButton(id: string, icon: string): HTMLButtonElement {
   return button;
 }
 
-/** Show a one-line note. */
+/** Show a one-line note. The same text is kept in the information log. */
 export function note(message: string): void {
+  log("information", message);
   const line = document.querySelector<HTMLElement>("#note");
   if (!line) {
     return;

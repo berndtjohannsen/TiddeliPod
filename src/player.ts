@@ -19,6 +19,45 @@ export class Player {
     return this.audio.src;
   }
 
+  /** An address is already chosen, so a Cast device has something to fetch. */
+  hasMedia(): boolean {
+    return this.mediaUrl() !== "";
+  }
+
+  /** The address a Cast device should fetch. */
+  mediaUrl(): string {
+    const current = this.audio.currentSrc;
+    if (current) {
+      return current;
+    }
+    const chosen = this.audio.getAttribute("src");
+    return chosen ? this.audio.src : "";
+  }
+
+  /** This browser can ask the user to pick a remote playback device. */
+  canCast(): boolean {
+    return remoteOf(this.audio) !== null;
+  }
+
+  /** Connected, connecting, or disconnected. Empty when Chromecast is not offered. */
+  castState(): string {
+    return remoteOf(this.audio)?.state ?? "";
+  }
+
+  /** Open the browser's own device list. */
+  promptCast(): Promise<void> {
+    const remote = remoteOf(this.audio);
+    if (!remote) {
+      return Promise.reject(new Error("Chromecast is not available."));
+    }
+    return remote.prompt();
+  }
+
+  /** Hear when a Cast device connects or drops. */
+  onCast(event: "connecting" | "connect" | "disconnect", handler: () => void): void {
+    remoteOf(this.audio)?.addEventListener(event, handler);
+  }
+
   /** Play a podcast episode from a saved offset, in seconds. */
   async playEpisode(url: string, offsetSeconds: number): Promise<void> {
     const same = this.audio.src === url;
@@ -77,7 +116,25 @@ export class Player {
     this.audio.playbackRate = rate;
   }
 
+  /** The speaker this player is using. Empty means this device. */
+  sinkId(): string {
+    return this.audio.sinkId;
+  }
+
+  /** Send this player's sound to one speaker. An empty id uses this device. */
+  useSpeaker(deviceId: string): Promise<void> {
+    return this.audio.setSinkId(deviceId);
+  }
+
   on(event: string, handler: () => void): void {
     this.audio.addEventListener(event, handler);
   }
+}
+
+/** The media element's remote playback, when this browser has that API. */
+function remoteOf(audio: HTMLAudioElement): RemotePlayback | null {
+  if (!("remote" in audio) || typeof audio.remote?.prompt !== "function") {
+    return null;
+  }
+  return audio.remote;
 }

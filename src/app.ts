@@ -1,5 +1,6 @@
-/** Starts the phone and connects the player controls. The lists, popups, and add screen live in their own files. */
+/** Starts the phone and connects the player controls. Sleep, speakers, lists, popups, and Chromecast live in their own files. */
 import { hideAdd, wireAdd } from "./add.js";
+import { wireChromecast } from "./cast.js";
 import { drawChannels } from "./channels.js";
 import { closeConfirm, closeInfo, wireDialogs } from "./dialogs.js";
 import { iconButton, note } from "./dom.js";
@@ -8,7 +9,10 @@ import { icons } from "./icons.js";
 import { keepPosition, loadLibrary, notePosition, rememberPlayed, watchLibrary } from "./library.js";
 import { Player } from "./player.js";
 import { drawPodcasts, holdEpisode, onEpisode, refreshAll } from "./podcasts.js";
-import { jumpSeconds, player, readDeviceSettings, rememberSpeed, rememberVolume, setPlayer, state } from "./session.js";
+import { hideSettings, wireSettings } from "./settings.js";
+import { askCast, castControl, castView, jumpSeconds, player, readDeviceSettings, rememberSpeed, rememberVolume, setPlayer, state } from "./session.js";
+import { closeSleepMenu, wireSleep } from "./sleep.js";
+import { closeSpeakerMenu, wireSpeakers } from "./speakers.js";
 import { paintSkip, syncTransport } from "./transport.js";
 import { checkVersion, confirmUpdate } from "./version.js";
 
@@ -36,12 +40,16 @@ export async function start(): Promise<void> {
 
   const audio = document.createElement("audio");
   audio.preload = "none";
+  audio.className = "cast-audio";
+  document.body.append(audio);
   setPlayer(new Player(audio));
   applyDeviceSettings();
 
   iconButton("refreshAll", icons.refresh);
+  wireSleep(closeSpeakerMenu);
   iconButton("add", icons.add);
   iconButton("addBack", icons.chevron);
+  iconButton("settingsBack", icons.chevron);
   iconButton("settings", icons.settings);
   iconButton("bluetooth", icons.bluetooth);
   iconButton("chromecast", icons.chromecast);
@@ -51,6 +59,27 @@ export async function start(): Promise<void> {
   iconButton("infoClose", icons.close);
 
   document.querySelector("#play")?.addEventListener("click", () => {
+    if (castView.connected && state.track.kind !== "none") {
+      const remote = castControl();
+      const same = castView.url === state.track.url;
+      if (same && !castView.paused && state.track.kind === "live") {
+        remote?.stop();
+        player.stopLive();
+        syncTransport();
+        drawChannels();
+        return;
+      }
+      if (same && castView.url !== "") {
+        remote?.toggle();
+        return;
+      }
+      void askCast(state.track.url).then(() => {
+        syncTransport();
+        drawChannels();
+        drawPodcasts();
+      });
+      return;
+    }
     const playing = state.track.kind !== "none" && !player.paused;
     if (playing && state.track.kind === "live") {
       player.stopLive();
@@ -66,15 +95,28 @@ export async function start(): Promise<void> {
       void onEpisode({ title: state.track.title, audioUrl: state.track.url, published: "" });
     } else if (state.track.kind === "live") {
       const title = state.track.title;
-      void player.startLive(state.track.url).then(() => {
-        syncTransport();
-        drawChannels();
+      const url = state.track.url;
+      void askCast(url).then((sent) => {
+        if (sent) {
+          syncTransport();
+          drawChannels();
+          return;
+        }
+        return player.startLive(url).then(() => {
+          syncTransport();
+          drawChannels();
+        });
       }).catch(() => {
         note(`Could not start ${title}.`);
       });
     }
   });
   document.querySelector("#back")?.addEventListener("click", () => {
+    if (castControl() && state.track.kind === "episode") {
+      castControl()?.seekBy(-jumpSeconds);
+      syncTransport();
+      return;
+    }
     player.skip(-jumpSeconds);
     if (state.track.kind === "episode") {
       keepPosition(state.track.url, player.currentTime);
@@ -82,6 +124,11 @@ export async function start(): Promise<void> {
     syncTransport();
   });
   document.querySelector("#forward")?.addEventListener("click", () => {
+    if (castControl() && state.track.kind === "episode") {
+      castControl()?.seekBy(jumpSeconds);
+      syncTransport();
+      return;
+    }
     player.skip(jumpSeconds);
     if (state.track.kind === "episode") {
       keepPosition(state.track.url, player.currentTime);
@@ -94,8 +141,9 @@ export async function start(): Promise<void> {
     state.seeking = true;
   });
   position?.addEventListener("input", () => {
-    if (player.duration > 0 && position) {
-      const seconds = (Number(position.value) / 1000) * player.duration;
+    const duration = castView.connected && castView.duration > 0 ? castView.duration : player.duration;
+    if (duration > 0 && position) {
+      const seconds = (Number(position.value) / 1000) * duration;
       const elapsed = document.querySelector("#elapsed");
       if (elapsed) {
         elapsed.textContent = clock(seconds);
@@ -103,10 +151,15 @@ export async function start(): Promise<void> {
     }
   });
   position?.addEventListener("change", () => {
-    if (player.duration > 0 && position && state.track.kind === "episode") {
-      const seconds = (Number(position.value) / 1000) * player.duration;
-      player.seek(seconds);
-      keepPosition(state.track.url, seconds);
+    const duration = castView.connected && castView.duration > 0 ? castView.duration : player.duration;
+    if (duration > 0 && position && state.track.kind === "episode") {
+      const seconds = (Number(position.value) / 1000) * duration;
+      if (castControl()) {
+        castControl()?.seekTo(seconds);
+      } else {
+        player.seek(seconds);
+        keepPosition(state.track.url, seconds);
+      }
     }
     state.seeking = false;
   });
@@ -114,12 +167,14 @@ export async function start(): Promise<void> {
   document.querySelector("#volume")?.addEventListener("input", (event) => {
     const input = event.target as HTMLInputElement;
     const level = Number(input.value);
+    castControl()?.setVolume(level);
     player.setVolume(level);
     rememberVolume(level);
   });
   document.querySelector("#speed")?.addEventListener("change", (event) => {
     const input = event.target as HTMLSelectElement;
     const rate = Number(input.value);
+    castControl()?.setSpeed(rate);
     player.setSpeed(rate);
     rememberSpeed(rate);
   });
@@ -129,19 +184,15 @@ export async function start(): Promise<void> {
   });
   document.querySelector("#home")?.addEventListener("click", () => {
     hideAdd();
+    hideSettings();
     closeInfo();
     closeConfirm();
+    closeSpeakerMenu();
   });
   wireAdd();
-  document.querySelector("#settings")?.addEventListener("click", () => {
-    note("Settings are not part of this first step.");
-  });
-  document.querySelector("#bluetooth")?.addEventListener("click", () => {
-    note("Bluetooth is not part of this first step.");
-  });
-  document.querySelector("#chromecast")?.addEventListener("click", () => {
-    note("Chromecast is not part of this first step.");
-  });
+  wireSettings();
+  wireSpeakers(closeSleepMenu);
+  wireChromecast();
   wireDialogs();
 
   player.on("timeupdate", () => {

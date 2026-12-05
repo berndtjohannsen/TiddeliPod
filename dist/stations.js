@@ -1,7 +1,10 @@
 /** Stations beside the app. The Channel tab shows one station's channels, with Add on each row. */
 import { drawChannels, dropChannel } from "./channels.js";
-import { note } from "./dom.js";
+import { showAbout } from "./dialogs.js";
+import { note, paint } from "./dom.js";
+import { failureReason, log } from "./settings.js";
 import { httpUrl } from "./format.js";
+import { icons } from "./icons.js";
 import { rememberChannel } from "./library.js";
 import { state } from "./session.js";
 /** The station index beside the app. Each station file is named from here. */
@@ -25,6 +28,7 @@ export async function showStations() {
         return;
     }
     if (!stations) {
+        log("information", "The station list could not be read.");
         setCatalogError("The station list could not be read.");
         renderStationBar([]);
         renderChannels([]);
@@ -58,6 +62,7 @@ async function showStation(url, ticket) {
         return;
     }
     if (!channels) {
+        log("information", "That station could not be read.");
         setCatalogError("That station could not be read.");
         renderChannels([]);
         return;
@@ -80,16 +85,15 @@ async function readStations() {
     try {
         const response = await fetch(catalogIndex, { cache: "no-store" });
         if (!response.ok) {
+            log("debug", `Station index replied ${response.status}.`);
             return null;
         }
         const data = await response.json();
-        if (typeof data !== "object" || data === null || !("stations" in data)) {
+        if (typeof data !== "object" || data === null || !("stations" in data) || !Array.isArray(data.stations)) {
+            log("debug", "Station index was not a station list.");
             return null;
         }
         const list = data.stations;
-        if (!Array.isArray(list)) {
-            return null;
-        }
         const next = [];
         for (const item of list) {
             if (typeof item !== "object" || item === null) {
@@ -109,9 +113,15 @@ async function readStations() {
                 url: new URL(record.url, new URL(catalogIndex, window.location.href)).href,
             });
         }
-        return next.length > 0 ? next : null;
+        if (next.length === 0) {
+            log("debug", "Station index had no stations.");
+            return null;
+        }
+        log("debug", `Read ${next.length} stations.`);
+        return next;
     }
-    catch {
+    catch (error) {
+        log("debug", `Station index was not reached. ${failureReason(error)}`);
         return null;
     }
 }
@@ -120,16 +130,15 @@ async function readStation(url) {
     try {
         const response = await fetch(url, { cache: "no-store" });
         if (!response.ok) {
+            log("debug", `Station file replied ${response.status} for ${url}.`);
             return null;
         }
         const data = await response.json();
-        if (typeof data !== "object" || data === null || !("channels" in data)) {
+        if (typeof data !== "object" || data === null || !("channels" in data) || !Array.isArray(data.channels)) {
+            log("debug", `Station file was not a channel list. ${url}`);
             return null;
         }
         const list = data.channels;
-        if (!Array.isArray(list)) {
-            return null;
-        }
         const next = [];
         for (const item of list) {
             if (typeof item !== "object" || item === null) {
@@ -145,9 +154,15 @@ async function readStation(url) {
                 next.push({ name: record.name.trim(), url: address, description });
             }
         }
+        if (next.length === 0) {
+            log("debug", `Station file had no channels. ${url}`);
+            return null;
+        }
+        log("debug", `Read ${next.length} channels from ${url}.`);
         return next;
     }
-    catch {
+    catch (error) {
+        log("debug", `Station file was not reached. ${url}. ${failureReason(error)}`);
         return null;
     }
 }
@@ -193,12 +208,16 @@ function renderChannels(channels) {
         name.className = "name";
         name.textContent = channel.name;
         text.append(name);
-        if (channel.description) {
-            const detail = document.createElement("span");
-            detail.className = "detail";
-            detail.textContent = channel.description;
-            text.append(detail);
-        }
+        const info = document.createElement("button");
+        info.type = "button";
+        info.setAttribute("aria-label", `About ${channel.name}`);
+        paint(info, icons.info);
+        info.hidden = channel.description.trim() === "";
+        info.addEventListener("click", (event) => {
+            event.preventDefault();
+            event.stopPropagation();
+            showAbout(channel.name, channel.description);
+        });
         const box = document.createElement("input");
         box.type = "checkbox";
         box.checked = listed;
@@ -212,7 +231,7 @@ function renderChannels(channels) {
             note(`Removed ${channel.name}.`);
             void showStations();
         });
-        row.append(text, box);
+        row.append(text, info, box);
         list.append(row);
     }
 }

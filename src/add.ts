@@ -1,4 +1,5 @@
 import { drawChannels } from "./channels.js";
+import { failureReason, log } from "./settings.js";
 import { note } from "./dom.js";
 import { emptyPodcast, httpUrl, published } from "./format.js";
 import { exportList, importList, rememberChannel, rememberPodcast } from "./library.js";
@@ -28,6 +29,10 @@ export function showAdd(): void {
   if (line) {
     line.hidden = true;
   }
+  const settings = document.querySelector<HTMLElement>("#settingsScreen");
+  if (settings) {
+    settings.hidden = true;
+  }
   const now = document.querySelector<HTMLElement>(".now");
   const lists = document.querySelector<HTMLElement>(".lists");
   const screen = document.querySelector<HTMLElement>("#addScreen");
@@ -44,17 +49,21 @@ export function showAdd(): void {
 
 /** Return from the add screen to the player and the lists. */
 export function hideAdd(): void {
+  const settings = document.querySelector<HTMLElement>("#settingsScreen");
   const now = document.querySelector<HTMLElement>(".now");
   const lists = document.querySelector<HTMLElement>(".lists");
   const screen = document.querySelector<HTMLElement>("#addScreen");
+  if (screen) {
+    screen.hidden = true;
+  }
+  if (settings && !settings.hidden) {
+    return;
+  }
   if (now) {
     now.hidden = false;
   }
   if (lists) {
     lists.hidden = false;
-  }
-  if (screen) {
-    screen.hidden = true;
   }
 }
 
@@ -237,18 +246,21 @@ async function searchPodcasts(name: string): Promise<void> {
     list.append(waiting);
   }
   let hits: PodcastHit[] = [];
+  log("debug", `Search for ${name}.`);
   try {
     const response = await fetch(
       `https://itunes.apple.com/search?term=${encodeURIComponent(name)}&entity=podcast&limit=25`,
     );
     if (!response.ok) {
-      throw new Error(String(response.status));
+      throw new Error(`The search replied ${response.status}.`);
     }
     hits = readPodcastHits(await response.json());
-  } catch {
+  } catch (error) {
     if (ticket !== searchTicket || addKind !== "podcast") {
       return;
     }
+    log("information", "The search could not be completed.");
+    log("debug", `Search for ${name} failed. ${failureReason(error)}`);
     clearPodcastResults();
     setAddError("The search could not be completed.");
     return;
@@ -257,10 +269,12 @@ async function searchPodcasts(name: string): Promise<void> {
     return;
   }
   if (hits.length === 0) {
+    log("debug", `Search for ${name} found nothing.`);
     clearPodcastResults();
     setAddError("No podcasts found with that name.");
     return;
   }
+  log("debug", `Search for ${name} found ${hits.length}.`);
   renderPodcastHits(hits);
 }
 

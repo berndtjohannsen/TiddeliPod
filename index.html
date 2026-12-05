@@ -8,6 +8,14 @@
   <link rel="icon" href="favicon.ico?v=5" sizes="48x48">
   <link rel="icon" href="favicon.svg?v=5" type="image/svg+xml">
   <link rel="stylesheet" href="styles.css">
+  <!-- Google's Cast sender. The button stays hidden until this browser can use it. -->
+  <script>
+    window.__onGCastApiAvailable = function (isAvailable) {
+      window.__castApiAvailable = isAvailable;
+      document.dispatchEvent(new Event("tiddelipod-cast"));
+    };
+  </script>
+  <script async src="https://www.gstatic.com/cv/js/sender/v1/cast_sender.js?loadCastFramework=1"></script>
 </head>
 <body>
   <!-- The phone column. On a wide window it stays centered. -->
@@ -25,6 +33,15 @@
         <span class="version"></span>
       </div>
       <div class="top-actions">
+        <!-- Sleep stops playback after the chosen time. -->
+        <button id="sleep" type="button" aria-label="Sleep" aria-pressed="false" aria-expanded="false"></button>
+        <div id="sleepMenu" class="sleep-menu" hidden>
+          <button type="button" data-minutes="15">15 minutes</button>
+          <button type="button" data-minutes="30">30 minutes</button>
+          <button type="button" data-minutes="45">45 minutes</button>
+          <button type="button" data-minutes="60">60 minutes</button>
+          <button type="button" data-minutes="0">Off</button>
+        </div>
         <button id="add" type="button" aria-label="Add a podcast or channel"></button>
         <button id="settings" type="button" aria-label="Settings"></button>
       </div>
@@ -36,10 +53,11 @@
     <section class="now" aria-label="Player">
       <div class="now-head">
         <p id="nowPlaying" class="now-title">Nothing playing</p>
-        <!-- Output icons only. Choosing a device waits. -->
+        <!-- Bluetooth lists speakers already connected. Chromecast opens its device list first. -->
         <div class="outputs">
-          <button id="bluetooth" type="button" aria-label="Play through Bluetooth"></button>
-          <button id="chromecast" type="button" aria-label="Play through Chromecast"></button>
+          <button id="bluetooth" type="button" aria-label="Play through Bluetooth" aria-pressed="false" aria-expanded="false"></button>
+          <div id="speakerMenu" class="sleep-menu speaker-menu" hidden></div>
+          <button id="chromecast" type="button" aria-label="Play through Chromecast" aria-pressed="false"></button>
         </div>
       </div>
       <!-- Rounded card around the play controls. -->
@@ -153,6 +171,20 @@
         </div>
         <p id="listError" class="feed-error" hidden></p>
       </section>
+    </section>
+
+    <!-- General configuration. The log starts at information on every start. -->
+    <section id="settingsScreen" class="add-screen" hidden>
+      <div class="add-bar">
+        <button id="settingsBack" type="button" aria-label="Back"></button>
+        <h2>Settings</h2>
+      </div>
+      <div class="kind" role="group" aria-label="Log detail">
+        <button id="logInformation" type="button" aria-pressed="true">Information</button>
+        <button id="logDebug" type="button" aria-pressed="false">Debug</button>
+      </div>
+      <p class="log-hint">Information is always kept. Debug adds detail until the next start, then the log returns to information.</p>
+      <ol id="logLines" class="log-lines"></ol>
     </section>
     </div>
 
