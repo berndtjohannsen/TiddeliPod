@@ -3,7 +3,7 @@ import { note, paint } from "./dom.js";
 import { log } from "./settings.js";
 import { icons } from "./icons.js";
 import { forgetFeed } from "./library.js";
-import { askCast, castControl, player, sounding, state } from "./session.js";
+import { askCast, castControl, fading, player, releaseFade, sounding, state } from "./session.js";
 import { syncTransport } from "./transport.js";
 import type { Channel } from "./types.js";
 
@@ -22,7 +22,7 @@ export function drawChannels(): void {
     play.type = "button";
     play.setAttribute("aria-label", `Play ${channel.name}`);
     const playingThis = state.track.kind === "live" && state.track.url === channel.url && sounding(channel.url);
-    paint(play, playingThis ? icons.stop : icons.play);
+    paint(play, playingThis && !fading ? icons.stop : icons.play);
     play.addEventListener("click", () => {
       void onChannel(channel);
     });
@@ -76,7 +76,12 @@ export function dropChannel(url: string): void {
 
 /** Start or stop a live channel. There is no buffered pause. */
 export async function onChannel(channel: Channel): Promise<void> {
+  const leavingFade = fading;
+  releaseFade();
   const already = state.track.kind === "live" && state.track.url === channel.url && sounding(channel.url);
+  if (already && leavingFade) {
+    return;
+  }
   if (already) {
     castControl()?.stop();
     player.stopLive();

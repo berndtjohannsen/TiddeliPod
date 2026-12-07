@@ -7,7 +7,7 @@
       "url": "https://podcast.stream.schibsted.media/svd/267316192?podcast",
       "playedEpisodes": [],
       "playbackPositions": {
-        "https://flex2.acast.com/s/ledarredaktionen/u/dd-ab.akamaized.net/svd/vod/2026/12/4gpe1f59gi4mxlfssuf0w/podcast_128.mp3": 0
+        "https://flex2.acast.com/s/ledarredaktionen/u/dd-ab.akamaized.net/svd/vod/2026/12/4gpe1f59gi4mxlfssuf0w/podcast_128.mp3": 6
       }
     },
     {
@@ -15,14 +15,6 @@
       "url": "http://juridikpodden.libsyn.com/rss",
       "playedEpisodes": [],
       "playbackPositions": {}
-    },
-    {
-      "type": "rss",
-      "url": "http://api.kaltura.nordu.net/api_v3/getFeed.php?partnerId=302&feedId=0_z3isul3r",
-      "playedEpisodes": [],
-      "playbackPositions": {
-        "http://api.kltr.nordu.net/p/302/sp/30200/playManifest/entryId/0_dqflv070/flavorId/0_7xthbeua/protocol/http/format/url/a.mp3?clientTag=feed:0_z3isul3r": 24
-      }
     },
     {
       "type": "rss",
@@ -41,6 +33,38 @@
       "name": "Sveriges Radio P3",
       "url": "https://live1.sr.se/p3-aac-32",
       "description": "P3 är kanalen för den musikintresserade publiken som också bjuder på underhållning, nyheter och populärkultur. Lyssna direkt."
+    },
+    {
+      "type": "rss",
+      "url": "https://feed.pod.space/kapitalet",
+      "playedEpisodes": [],
+      "playbackPositions": {}
+    },
+    {
+      "type": "rss",
+      "url": "https://feeds.acast.com/public/shows/634fff82ea47f10012bfb273",
+      "playedEpisodes": [],
+      "playbackPositions": {}
+    },
+    {
+      "type": "rss",
+      "url": "https://feeds.acast.com/public/shows/3544984e-0e49-4fcd-9bfd-f10a04b60e71",
+      "playedEpisodes": [],
+      "playbackPositions": {
+        "https://sphinx.acast.com/p/acast/s/historiepodden/e/6b112952ea5951cae91d73af/media.mp3": 740
+      }
+    },
+    {
+      "type": "rss",
+      "url": "https://feeds.acast.com/public/shows/643c05f1672f9f0011674bea",
+      "playedEpisodes": [],
+      "playbackPositions": {}
+    },
+    {
+      "type": "rss",
+      "url": "https://feeds.acast.com/public/shows/e5c34ead-ee36-5595-9862-c491b07d1e0c",
+      "playedEpisodes": [],
+      "playbackPositions": {}
     }
   ]
 }

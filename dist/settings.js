@@ -1,4 +1,5 @@
-/** Settings. The log always keeps information. Debug is for this visit only. */
+/** Settings. Playback choices are kept. The log always keeps information. Debug is for this visit only. */
+import { readDeviceSettings, rememberContinue, rememberFeedProxy } from "./session.js";
 /** Information on every start. Debug is chosen only for the current visit. */
 let level = "information";
 /** Lines from this visit. A new start begins empty, at information. */
@@ -55,6 +56,20 @@ function chooseLevel(next) {
     level = next;
     paintLevel();
     log("information", next === "debug" ? "Log detail is debug until the next start." : "Log detail is information.");
+}
+/** Show the saved feed proxy address. Empty means feeds are read directly. */
+function paintFeedProxy() {
+    const input = document.querySelector("#feedProxy");
+    if (input) {
+        input.value = readDeviceSettings().feedProxy;
+    }
+}
+/** Show whether the next episode starts when this one ends. */
+function paintContinue() {
+    const input = document.querySelector("#continueNext");
+    if (input) {
+        input.checked = readDeviceSettings().continueNext;
+    }
 }
 /** Mark the chosen detail. */
 function paintLevel() {
@@ -117,6 +132,8 @@ export function showSettings() {
     if (screen) {
         screen.hidden = false;
     }
+    paintContinue();
+    paintFeedProxy();
     paintLevel();
     drawLog();
 }
@@ -130,8 +147,26 @@ export function hideSettings() {
 }
 /** Wire the settings screen. The log level is information, including after a previous debug visit. */
 export function wireSettings() {
+    paintContinue();
+    paintFeedProxy();
     document.querySelector("#settings")?.addEventListener("click", () => {
         showSettings();
+    });
+    document.querySelector("#feedProxy")?.addEventListener("change", (event) => {
+        const input = event.target;
+        if (!rememberFeedProxy(input.value)) {
+            input.value = readDeviceSettings().feedProxy;
+            log("information", "The feed proxy needs an http or https address.");
+            return;
+        }
+        const stored = readDeviceSettings().feedProxy;
+        input.value = stored;
+        log("information", stored === "" ? "Feeds are read directly." : "A blocked feed will be read through the proxy.");
+    });
+    document.querySelector("#continueNext")?.addEventListener("change", (event) => {
+        const input = event.target;
+        rememberContinue(input.checked);
+        log("information", input.checked ? "The next episode will play." : "Playback stops at the end of an episode.");
     });
     document.querySelector("#settingsBack")?.addEventListener("click", () => {
         hideSettings();

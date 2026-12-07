@@ -22,6 +22,8 @@ export const icons = {
     bluetooth: svg(`<path d="M17.7 7.7 12 2h-1v7.6L6.4 5 5 6.4 10.6 12 5 17.6 6.4 19 11 14.4V22h1l5.7-5.7-4.3-4.3 4.3-4.3zM13 5.8l1.9 1.9L13 9.6V5.8zm1.9 10.5L13 18.2v-3.8l1.9 1.9z"/>`),
     /** Chromecast mark. Opens the browser's device list. */
     chromecast: svg(`<path d="M3 15.5V6.5A2.5 2.5 0 0 1 5.5 4h13A2.5 2.5 0 0 1 21 6.5v9a2.5 2.5 0 0 1-2.5 2.5H14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M3 12.5a8 8 0 0 1 8 8M3 16.5a4 4 0 0 1 4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="3.2" cy="20.8" r="1.3"/>`),
+    /** Window with an arrow. Moves the player into its own window. */
+    popout: svg(`<rect x="3.5" y="8.5" width="11" height="11" rx="1.5"/><path d="M10 4.5h9.5V14"/><path d="M19.5 4.5 13.5 10.5"/>`),
     /** Arrow into a tray. The episode is not stored on this device. */
     download: svg(`<path d="M12 3.5v8.5M8.2 9.2 12 13l3.8-3.8M6 16.5v3.5h12v-3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`),
     /** The same tray with a check. The episode is stored on this device. */

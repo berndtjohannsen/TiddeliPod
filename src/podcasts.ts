@@ -6,24 +6,48 @@ import { aboutText, clock, descriptionFragment, descriptionPreview, episodeSumma
 import { icons } from "./icons.js";
 import { forgetFeed, keepPosition, rememberPlayed } from "./library.js";
 import { parseRss } from "./rss.js";
-import { askCast, castControl, castView, player, sounding, state } from "./session.js";
+import { askCast, castControl, castView, fading, player, readDeviceSettings, releaseFade, sounding, state } from "./session.js";
 import { syncTransport } from "./transport.js";
 import type { Episode, Podcast } from "./types.js";
+
+/** The publisher answered with an error, so the proxy is not asked. */
+function publisherRefused(status: number): Error {
+  const error = new Error(`The publisher replied ${status}.`);
+  error.name = "PublisherStatus";
+  return error;
+}
+
+/** Feed text from the publisher, or from the proxy when the browser blocks the publisher. */
+async function readFeed(url: string): Promise<{ xml: string; throughProxy: boolean }> {
+  try {
+    const response = await fetch(url);
+    if (!response.ok) {
+      throw publisherRefused(response.status);
+    }
+    return { xml: await response.text(), throughProxy: false };
+  } catch (error) {
+    if (error instanceof Error && error.name === "PublisherStatus") {
+      throw error;
+    }
+    const prefix = readDeviceSettings().feedProxy.trim();
+    if (prefix === "") {
+      throw error;
+    }
+    log("debug", `The browser could not read ${url}. Asking the feed proxy.`);
+    const response = await fetch(prefix + encodeURIComponent(url), { credentials: "omit" });
+    if (!response.ok) {
+      throw new Error(`The feed proxy replied ${response.status}.`);
+    }
+    return { xml: await response.text(), throughProxy: true };
+  }
+}
 
 /** Fetch one feed. A blocked feed stays on screen with an explanation. */
 async function loadPodcast(url: string): Promise<Podcast> {
   try {
-    const response = await fetch(url);
-    if (!response.ok) {
-      log("information", `Could not read ${url}.`);
-      log("debug", `The publisher replied ${response.status} for ${url}.`);
-      return {
-        ...emptyPodcast(url),
-        error: "This browser cannot read this feed yet.",
-      };
-    }
-    const parsed = parseRss(await response.text());
-    log("debug", `Read ${url}.`);
+    const feed = await readFeed(url);
+    const parsed = parseRss(feed.xml);
+    log("debug", feed.throughProxy ? `Read ${url} through the feed proxy.` : `Read ${url}.`);
     if (parsed.episodes.length === 0) {
       log("information", `No audio episodes in ${url}.`);
     }
@@ -37,7 +61,8 @@ async function loadPodcast(url: string): Promise<Podcast> {
     };
   } catch (error) {
     log("information", `Could not read ${url}.`);
-    log("debug", `The browser could not read ${url}. ${failureReason(error)}`);
+    const publisher = error instanceof Error && error.name === "PublisherStatus" ? error.message : "";
+    log("debug", publisher !== "" ? publisher : `The browser could not read ${url}. ${failureReason(error)}`);
     return {
       ...emptyPodcast(url),
       error: "This browser cannot read this feed yet.",
@@ -278,7 +303,7 @@ function episodeRow(feedUrl: string, episode: Episode): HTMLElement {
   play.type = "button";
   play.setAttribute("aria-label", `Play ${episode.title}`);
   const playingThis = state.track.kind === "episode" && state.track.url === episode.audioUrl && sounding(episode.audioUrl);
-  paint(play, playingThis ? icons.pause : icons.play);
+  paint(play, playingThis && !fading ? icons.pause : icons.play);
   play.addEventListener("click", () => {
     void onEpisode(episode);
   });
@@ -330,10 +355,27 @@ function episodeRow(feedUrl: string, episode: Episode): HTMLElement {
   return row;
 }
 
+/** The episode after this one in the same podcast, in the order the list shows. */
+export function episodeAfter(audioUrl: string): Episode | null {
+  for (const podcast of state.podcasts) {
+    const index = podcast.episodes.findIndex((episode) => episode.audioUrl === audioUrl);
+    if (index < 0) {
+      continue;
+    }
+    return podcast.episodes[index + 1] ?? null;
+  }
+  return null;
+}
+
 /** Play or pause a podcast episode. Pause keeps the place. */
 export async function onEpisode(episode: Episode): Promise<void> {
+  const leavingFade = fading;
+  releaseFade();
   const already = state.track.kind === "episode" && state.track.url === episode.audioUrl && sounding(episode.audioUrl);
   if (already) {
+    if (leavingFade) {
+      return;
+    }
     holdEpisode();
     log("information", `Paused ${episode.title}.`);
     return;

@@ -42,6 +42,18 @@ let unsaved = false;
 /** Slow position saves share one timer. */
 let saveTimer = 0;
 
+/** This tab has handed the player to another window and must not write over it. */
+let parked = false;
+
+/** Stop further saves. The window that was popped out owns the list now. */
+export function parkLibrary(): void {
+  parked = true;
+  if (saveTimer) {
+    window.clearTimeout(saveTimer);
+    saveTimer = 0;
+  }
+}
+
 /**
  * Fill the lists from this browser's saved copy.
  * The first visit reads tiddelipod.json and stores it. A refresh does not read the file again.
@@ -200,6 +212,9 @@ export function keepPosition(audioUrl: string, seconds: number): void {
 /** Save the list if the page is closing before the slow save runs. */
 export function watchLibrary(): void {
   window.addEventListener("pagehide", () => {
+    if (parked) {
+      return;
+    }
     if (saveTimer) {
       window.clearTimeout(saveTimer);
       saveTimer = 0;
@@ -254,6 +269,9 @@ function feedForEpisode(audioUrl: string): RssFeed | undefined {
 
 /** Write the memory copy. A save that starts while one is running waits for it. */
 async function saveNow(): Promise<void> {
+  if (parked) {
+    return;
+  }
   unsaved = true;
   if (saveTimer) {
     window.clearTimeout(saveTimer);
@@ -277,7 +295,7 @@ async function saveNow(): Promise<void> {
     }
   } finally {
     writing = false;
-    if (unsaved) {
+    if (unsaved && !parked) {
       void saveNow();
     }
   }

@@ -1,4 +1,5 @@
-/** Settings. The log always keeps information. Debug is for this visit only. */
+/** Settings. Playback choices are kept. The log always keeps information. Debug is for this visit only. */
+import { readDeviceSettings, rememberContinue, rememberFeedProxy } from "./session.js";
 
 /** How much detail the log keeps. Debug is never stored for the next start. */
 export type LogLevel = "information" | "debug";
@@ -73,6 +74,22 @@ function chooseLevel(next: LogLevel): void {
   log("information", next === "debug" ? "Log detail is debug until the next start." : "Log detail is information.");
 }
 
+/** Show the saved feed proxy address. Empty means feeds are read directly. */
+function paintFeedProxy(): void {
+  const input = document.querySelector<HTMLInputElement>("#feedProxy");
+  if (input) {
+    input.value = readDeviceSettings().feedProxy;
+  }
+}
+
+/** Show whether the next episode starts when this one ends. */
+function paintContinue(): void {
+  const input = document.querySelector<HTMLInputElement>("#continueNext");
+  if (input) {
+    input.checked = readDeviceSettings().continueNext;
+  }
+}
+
 /** Mark the chosen detail. */
 function paintLevel(): void {
   document.querySelector("#logInformation")?.setAttribute("aria-pressed", level === "information" ? "true" : "false");
@@ -137,6 +154,8 @@ export function showSettings(): void {
   if (screen) {
     screen.hidden = false;
   }
+  paintContinue();
+  paintFeedProxy();
   paintLevel();
   drawLog();
 }
@@ -152,8 +171,26 @@ export function hideSettings(): void {
 
 /** Wire the settings screen. The log level is information, including after a previous debug visit. */
 export function wireSettings(): void {
+  paintContinue();
+  paintFeedProxy();
   document.querySelector("#settings")?.addEventListener("click", () => {
     showSettings();
+  });
+  document.querySelector("#feedProxy")?.addEventListener("change", (event) => {
+    const input = event.target as HTMLInputElement;
+    if (!rememberFeedProxy(input.value)) {
+      input.value = readDeviceSettings().feedProxy;
+      log("information", "The feed proxy needs an http or https address.");
+      return;
+    }
+    const stored = readDeviceSettings().feedProxy;
+    input.value = stored;
+    log("information", stored === "" ? "Feeds are read directly." : "A blocked feed will be read through the proxy.");
+  });
+  document.querySelector("#continueNext")?.addEventListener("change", (event) => {
+    const input = event.target as HTMLInputElement;
+    rememberContinue(input.checked);
+    log("information", input.checked ? "The next episode will play." : "Playback stops at the end of an episode.");
   });
   document.querySelector("#settingsBack")?.addEventListener("click", () => {
     hideSettings();

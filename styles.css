@@ -10,6 +10,17 @@ body {
   line-height: 1.4;
 }
 
+/* The original tab, when the browser will not close it after pop-out. */
+.popout-stay {
+  margin: 0;
+  padding: 48px 24px;
+  text-align: center;
+}
+
+.popout-stay[hidden] {
+  display: none;
+}
+
 /* One phone column. It fills a narrow screen and stays phone-wide on a desktop. */
 .phone {
   position: relative;
@@ -24,6 +35,10 @@ body {
   background: #fafafa;
   box-sizing: border-box;
   padding-bottom: env(safe-area-inset-bottom);
+}
+
+.phone[hidden] {
+  display: none;
 }
 
 /* Fills the phone. The player stays; the lists scroll. */
@@ -83,6 +98,33 @@ body {
 #addBack svg,
 #settingsBack svg {
   transform: rotate(180deg);
+}
+
+/* A group of settings. Playback is one. The log is another. */
+.settings-name {
+  margin: 4px 0 8px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #5c5c5c;
+}
+
+/* One saved choice. The control is large enough to tap. */
+.setting {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  margin: 0 0 8px;
+  font-size: 1rem;
+  font-weight: 600;
+  color: #1a1a1a;
+}
+
+.setting input {
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  flex: 0 0 auto;
 }
 
 /* The settings log. Information lines are always shown. Debug lines appear only while debug is on. */
@@ -549,7 +591,28 @@ button.brand-mark img {
   background: #ececec;
 }
 
-/* Minutes still left, beside the moon. */
+/* Replaces the slider during the fade. This is the control a sleepy hand reaches for. */
+.volume-fade {
+  flex: 1;
+  min-width: 0;
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.2;
+  color: #1a1a1a;
+  white-space: nowrap;
+}
+
+.volume-fade[hidden],
+#volume[hidden] {
+  display: none;
+}
+
+/* An SVG ignores the hidden mark, so the icon is removed with the slider. */
+.volume.fading .speaker {
+  display: none;
+}
+
+/* Minutes still left, beside the moon. Fade replaces them for the last minute. */
 #sleep .sleep-left {
   font-size: 0.75rem;
   font-weight: 700;
@@ -719,6 +782,40 @@ button svg {
   height: 22px;
   display: block;
   fill: currentColor;
+}
+
+/* The pop-out mark is a stroke. The other header icons are filled shapes. */
+#popout svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* In its own window the column is the window, not a phone drawn inside one. */
+body.popped {
+  display: block;
+  min-height: 100dvh;
+  background: #fafafa;
+}
+
+body.popped .phone {
+  width: 100%;
+  max-width: none;
+  height: 100vh;
+  height: 100dvh;
+  min-height: 100dvh;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: #fafafa;
+}
+
+body.popped .screen {
+  border-radius: 0;
+  clip-path: none;
 }
 
 /* A quiet line between channels, and between podcasts. */

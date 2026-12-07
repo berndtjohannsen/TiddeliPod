@@ -1,7 +1,7 @@
 import { clock } from "./format.js";
 import { icons, skipIcon } from "./icons.js";
 import { iconButton, paint, setDisabled } from "./dom.js";
-import { castView, jumpSeconds, player, state } from "./session.js";
+import { castView, fading, jumpSeconds, player, state } from "./session.js";
 /** True when the current sound is a live channel. */
 function liveOn() {
     return state.track.kind === "live";
@@ -50,10 +50,12 @@ function syncPlayButton(playing, hasTrack) {
         return;
     }
     button.disabled = !hasTrack;
-    const label = playing ? "Pause" : "Play";
+    /* During the fade this is play, so the press brings the volume back instead of stopping. */
+    const showPause = playing && !fading;
+    const label = showPause ? "Pause" : "Play";
     if (button.getAttribute("aria-label") !== label) {
         button.setAttribute("aria-label", label);
-        paint(button, playing ? icons.pause : icons.play);
+        paint(button, showPause ? icons.pause : icons.play);
     }
 }
 /** Paint a skip button with the current jump length inside the arrow. */

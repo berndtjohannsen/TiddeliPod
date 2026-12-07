@@ -103,12 +103,12 @@ async function toggleSpeakerMenu(closeSleep) {
     }
     catch (error) {
         log("debug", `Speakers could not be listed. ${failureReason(error)}`);
-        note("Bluetooth is not available in this browser.");
+        note("On this device, manage Bluetooth in the system Bluetooth settings. Playback uses the headset already connected there.");
         return;
     }
     if (!speakers) {
         log("debug", "Audio output picker is missing.");
-        note("Bluetooth is not available in this browser.");
+        note("On this device, manage Bluetooth in the system Bluetooth settings. Playback uses the headset already connected there.");
         return;
     }
     if (speakers.length === 0) {

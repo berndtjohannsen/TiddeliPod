@@ -1,4 +1,4 @@
-/** Starts the phone and connects the player controls. Sleep, speakers, lists, popups, and Chromecast live in their own files. */
+/** Starts the phone and connects the player controls. Sleep, speakers, lists, popups, pop-out, and Chromecast live in their own files. */
 import { hideAdd, wireAdd } from "./add.js";
 import { wireChromecast } from "./cast.js";
 import { drawChannels } from "./channels.js";
@@ -8,11 +8,12 @@ import { clock } from "./format.js";
 import { icons } from "./icons.js";
 import { keepPosition, loadLibrary, notePosition, rememberPlayed, watchLibrary } from "./library.js";
 import { Player } from "./player.js";
-import { drawPodcasts, holdEpisode, onEpisode, refreshAll } from "./podcasts.js";
+import { drawPodcasts, episodeAfter, holdEpisode, onEpisode, refreshAll } from "./podcasts.js";
 import { hideSettings, wireSettings } from "./settings.js";
-import { askCast, castControl, castView, jumpSeconds, player, readDeviceSettings, rememberSpeed, rememberVolume, setPlayer, state } from "./session.js";
+import { askCast, castControl, castView, fading, jumpSeconds, player, readDeviceSettings, releaseFade, rememberSpeed, rememberVolume, setPlayer, state } from "./session.js";
 import { closeSleepMenu, wireSleep } from "./sleep.js";
 import { closeSpeakerMenu, wireSpeakers } from "./speakers.js";
+import { resumePopout, wirePopout } from "./popout.js";
 import { paintSkip, syncTransport } from "./transport.js";
 import { checkVersion, confirmUpdate } from "./version.js";
 
@@ -51,6 +52,8 @@ export async function start(): Promise<void> {
   iconButton("addBack", icons.chevron);
   iconButton("settingsBack", icons.chevron);
   iconButton("settings", icons.settings);
+  iconButton("popout", icons.popout);
+  wirePopout();
   iconButton("bluetooth", icons.bluetooth);
   iconButton("chromecast", icons.chromecast);
   iconButton("play", icons.play);
@@ -59,6 +62,11 @@ export async function start(): Promise<void> {
   iconButton("infoClose", icons.close);
 
   document.querySelector("#play")?.addEventListener("click", () => {
+    /* A press during the fade restores the volume and leaves the audio playing. */
+    if (fading) {
+      releaseFade();
+      return;
+    }
     if (castView.connected && state.track.kind !== "none") {
       const remote = castControl();
       const same = castView.url === state.track.url;
@@ -222,6 +230,11 @@ export async function start(): Promise<void> {
         rememberPlayed(owner.url, audioUrl, true);
       }
       keepPosition(audioUrl, player.duration);
+      const upcoming = readDeviceSettings().continueNext ? episodeAfter(audioUrl) : null;
+      if (upcoming) {
+        void onEpisode(upcoming);
+        return;
+      }
       state.track = { kind: "none" };
       drawPodcasts();
     }
@@ -238,6 +251,7 @@ export async function start(): Promise<void> {
   syncTransport();
   drawChannels();
   drawPodcasts();
+  await resumePopout();
 
   await refreshAll();
 }

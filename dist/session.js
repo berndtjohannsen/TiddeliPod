@@ -20,48 +20,82 @@ export const jumpSeconds = 10;
 const settingsKey = "tiddelipod-settings";
 /** Speeds the control offers. Anything else is ignored. */
 const speedChoices = [0.75, 1, 1.25, 1.5, 2];
-let device = { volume: 1, speed: 1 };
-/** Volume and speed last chosen here. The first visit uses full volume and normal speed. */
+/** First visit: full volume, normal speed, and stop at the end of an episode. */
+function defaultSettings() {
+    return { volume: 1, speed: 1, continueNext: false, feedProxy: "" };
+}
+let device = defaultSettings();
+/** Choices last saved here. A missing choice uses its default. */
 export function readDeviceSettings() {
     device = loadDeviceSettings();
     return device;
+}
+/** Keep one or more choices. The others stay as they are. */
+function remember(patch) {
+    device = { ...device, ...patch };
+    writeDeviceSettings();
 }
 /** Keep the volume for the next visit. */
 export function rememberVolume(level) {
     if (!Number.isFinite(level)) {
         return;
     }
-    device = { volume: Math.min(1, Math.max(0, level)), speed: device.speed };
-    writeDeviceSettings();
+    remember({ volume: Math.min(1, Math.max(0, level)) });
 }
 /** Keep a playback speed the control offers. */
 export function rememberSpeed(rate) {
     if (!speedChoices.includes(rate)) {
         return;
     }
-    device = { volume: device.volume, speed: rate };
-    writeDeviceSettings();
+    remember({ speed: rate });
 }
-/** Stored volume and speed, or the defaults when nothing usable is stored. */
+/** Keep whether the next episode starts when this one ends. */
+export function rememberContinue(next) {
+    remember({ continueNext: next });
+}
+/** Keep the feed proxy address. Empty is allowed. Anything else must be http or https. */
+export function rememberFeedProxy(value) {
+    const trimmed = value.trim();
+    if (trimmed !== "" && !httpAddress(trimmed)) {
+        return false;
+    }
+    remember({ feedProxy: trimmed });
+    return true;
+}
+/** True when the text is an http or https address. */
+function httpAddress(value) {
+    try {
+        const url = new URL(value);
+        return url.protocol === "http:" || url.protocol === "https:";
+    }
+    catch {
+        return false;
+    }
+}
+/** Stored choices, or the defaults when nothing usable is stored. */
 function loadDeviceSettings() {
+    const defaults = defaultSettings();
     try {
         const raw = localStorage.getItem(settingsKey);
         if (raw === null) {
-            return { volume: 1, speed: 1 };
+            return defaults;
         }
         const data = JSON.parse(raw);
         if (typeof data !== "object" || data === null) {
-            return { volume: 1, speed: 1 };
+            return defaults;
         }
         const record = data;
         const volume = typeof record.volume === "number" && Number.isFinite(record.volume)
             ? Math.min(1, Math.max(0, record.volume))
-            : 1;
-        const speed = typeof record.speed === "number" && speedChoices.includes(record.speed) ? record.speed : 1;
-        return { volume, speed };
+            : defaults.volume;
+        const speed = typeof record.speed === "number" && speedChoices.includes(record.speed) ? record.speed : defaults.speed;
+        const continueNext = typeof record.continueNext === "boolean" ? record.continueNext : defaults.continueNext;
+        const proxyText = typeof record.feedProxy === "string" ? record.feedProxy.trim() : "";
+        const feedProxy = proxyText === "" || httpAddress(proxyText) ? proxyText : defaults.feedProxy;
+        return { volume, speed, continueNext, feedProxy };
     }
     catch {
-        return { volume: 1, speed: 1 };
+        return defaults;
     }
 }
 /** What the connected Chromecast device is doing. The laptop player stays separate. */
@@ -81,6 +115,22 @@ export function setCastControl(next) {
 /** Commands for the device, or nothing when no device is connected. */
 export function castControl() {
     return castView.connected ? castCommands : null;
+}
+/** True while sleep is turning the volume down. The play control then brings it back. */
+export let fading = false;
+/** Sleep sets this as the fade starts and ends. */
+export function setFading(next) {
+    fading = next;
+}
+/** Ends a sleep fade. Sleep registers this. Nothing, until then. */
+let endFade = () => { };
+/** Sleep uses this so play and a new channel can leave the fade. */
+export function setFadeRelease(release) {
+    endFade = release;
+}
+/** Bring the chosen volume back when sleep is fading. Other times this does nothing. */
+export function releaseFade() {
+    endFade();
 }
 /** True when this address is sounding here or on the Chromecast device. */
 export function sounding(url) {
