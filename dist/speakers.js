@@ -162,8 +162,19 @@ async function useSpeaker(deviceId, label) {
     log("debug", chosen ? `Speaker ${label}.` : "Speaker is this device.");
     closeSpeakerMenu();
 }
+/** True when this page can send sound to a chosen speaker. A phone cannot. */
+function canChooseSpeaker() {
+    const devices = navigator.mediaDevices;
+    return typeof HTMLMediaElement.prototype.setSinkId === "function" || typeof devices?.selectAudioOutput === "function";
+}
 /** Open the browser picker where it exists, otherwise TiddeliPod's list. */
 export function wireSpeakers(closeSleep) {
+    const button = document.querySelector("#bluetooth");
+    if (button && !canChooseSpeaker()) {
+        button.hidden = true;
+        log("debug", "This browser cannot choose a speaker.");
+        return;
+    }
     document.querySelector("#bluetooth")?.addEventListener("click", () => {
         void chooseSpeaker(closeSleep);
     });

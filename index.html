@@ -4,9 +4,13 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>TiddeliPod</title>
-  <!-- App icon. The ico is the file the browser tab requests. -->
-  <link rel="icon" href="favicon.ico?v=5" sizes="48x48">
-  <link rel="icon" href="favicon.svg?v=5" type="image/svg+xml">
+  <!-- App icon. The same mark is used for the tab, a phone home screen, and an installed app. -->
+  <link rel="icon" href="favicon.ico?v=6" sizes="32x32">
+  <link rel="icon" type="image/png" sizes="16x16" href="favicon-16x16.png?v=6">
+  <link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png?v=6">
+  <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=6">
+  <link rel="manifest" href="site.webmanifest">
+  <meta name="theme-color" content="#0d111d">
   <link rel="stylesheet" href="styles.css">
   <!-- Google's Cast sender. The button stays hidden until this browser can use it. -->
   <script>
@@ -29,21 +33,12 @@
       <div class="brand">
         <!-- The mark returns to the player and the lists. -->
         <button id="home" class="brand-mark" type="button" aria-label="Main screen">
-          <img src="favicon.svg" alt="" width="28" height="28">
+          <img src="favicon-64x64.png?v=6" alt="" width="28" height="28">
         </button>
         <h1>TiddeliPod</h1>
         <span class="version"></span>
       </div>
       <div class="top-actions">
-        <!-- Sleep stops playback after the chosen time. -->
-        <button id="sleep" type="button" aria-label="Sleep" aria-pressed="false" aria-expanded="false"></button>
-        <div id="sleepMenu" class="sleep-menu" hidden>
-          <button type="button" data-minutes="15">15 minutes</button>
-          <button type="button" data-minutes="30">30 minutes</button>
-          <button type="button" data-minutes="45">45 minutes</button>
-          <button type="button" data-minutes="60">60 minutes</button>
-          <button type="button" data-minutes="0">Off</button>
-        </div>
         <button id="add" type="button" aria-label="Add a podcast or channel"></button>
         <button id="settings" type="button" aria-label="Settings"></button>
         <!-- Windows only. Hidden again once the player is already in that window. -->
@@ -59,6 +54,15 @@
         <p id="nowPlaying" class="now-title">Nothing playing</p>
         <!-- Bluetooth lists speakers already connected. Chromecast opens its device list first. -->
         <div class="outputs">
+          <!-- Sleep stops playback after the chosen time. -->
+          <button id="sleep" type="button" aria-label="Sleep" aria-pressed="false" aria-expanded="false"></button>
+          <div id="sleepMenu" class="sleep-menu" hidden>
+            <button type="button" data-minutes="15">15 minutes</button>
+            <button type="button" data-minutes="30">30 minutes</button>
+            <button type="button" data-minutes="45">45 minutes</button>
+            <button type="button" data-minutes="60">60 minutes</button>
+            <button type="button" data-minutes="0">Off</button>
+          </div>
           <button id="bluetooth" type="button" aria-label="Play through Bluetooth" aria-pressed="false" aria-expanded="false"></button>
           <div id="speakerMenu" class="sleep-menu speaker-menu" hidden></div>
           <button id="chromecast" type="button" aria-label="Play through Chromecast" aria-pressed="false"></button>

@@ -550,7 +550,7 @@ button.brand-mark img {
   gap: 4px;
 }
 
-/* Times for the sleep timer. It hangs under the moon. */
+/* Times for the sleep timer. It hangs under the alarm clock. */
 .sleep-menu {
   position: absolute;
   top: calc(100% + 4px);
@@ -612,7 +612,7 @@ button.brand-mark img {
   display: none;
 }
 
-/* Minutes still left, beside the moon. Fade replaces them for the last minute. */
+/* Minutes still left, beside the alarm clock. Fade replaces them for the last minute. */
 #sleep .sleep-left {
   font-size: 0.75rem;
   font-weight: 700;
@@ -784,8 +784,9 @@ button svg {
   fill: currentColor;
 }
 
-/* The pop-out mark is a stroke. The other header icons are filled shapes. */
-#popout svg {
+/* The pop-out mark and the sleep alarm are strokes. The other header icons are filled shapes. */
+#popout svg,
+#sleep svg {
   fill: none;
   stroke: currentColor;
   stroke-width: 2;

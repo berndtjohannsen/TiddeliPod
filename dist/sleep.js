@@ -29,7 +29,7 @@ function sleepMinutesLeft() {
 function fadingNow() {
     return fadeTimer !== 0 && sleepUntil - Date.now() > 0 && soundingNow();
 }
-/** Draw the moon, and the minutes left while sleep is on. Fade replaces the minutes. */
+/** Draw the sleep alarm, and the minutes left while sleep is on. Fade replaces the minutes. */
 function paintSleep() {
     const quieting = fadingNow();
     const became = quieting !== fading;
