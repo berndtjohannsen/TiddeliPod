@@ -7,6 +7,7 @@ import {
   syncSharedFolder,
 } from "./folder.js";
 import { log, paintLog, wireLog } from "./log.js";
+import { beginOneDrive, disconnectOneDrive, oneDriveChosen, oneDriveState } from "./onedrive.js";
 import { readDeviceSettings, rememberContinue, rememberFeedProxy } from "./session.js";
 
 /** Show the saved feed proxy address. Empty means feeds are read directly. */
@@ -90,7 +91,9 @@ function paintSharedFolder(): void {
     choose.hidden = false;
   }
   if (hint) {
-    hint.textContent = "Choose a folder that Google Drive or Dropbox already syncs. The list, positions, and played marks are kept there in tiddelipod.json.";
+    hint.textContent = oneDriveChosen()
+      ? "OneDrive is keeping the list. This folder is not used while OneDrive is connected."
+      : "Choose a folder that Google Drive or Dropbox already syncs. The list, positions, and played marks are kept there in tiddelipod.json.";
   }
   if (status) {
     if (!view.chosen) {
@@ -106,6 +109,53 @@ function paintSharedFolder(): void {
   }
   if (forget) {
     forget.hidden = !view.chosen;
+  }
+}
+
+/** Open Microsoft's page so this device can use the OneDrive list. */
+async function connectOneDrive(): Promise<void> {
+  const result = await beginOneDrive();
+  if (result === "unready") {
+    log("information", "OneDrive is not set up in this copy of the player.");
+    paintOneDrive();
+    return;
+  }
+  if (result === "failed") {
+    log("information", "OneDrive could not be opened.");
+  }
+}
+
+/** Forget OneDrive on this device. The file in OneDrive is left as it is. */
+function disconnectDrive(): void {
+  disconnectOneDrive();
+  paintOneDrive();
+  paintSharedFolder();
+  log("information", "OneDrive is disconnected.");
+}
+
+/** Show whether this device is using OneDrive. */
+function paintOneDrive(): void {
+  const status = document.querySelector("#oneDriveStatus");
+  const connect = document.querySelector<HTMLButtonElement>("#connectOneDrive");
+  const disconnect = document.querySelector<HTMLButtonElement>("#disconnectOneDrive");
+  const view = oneDriveState();
+  if (status) {
+    if (!view.ready) {
+      status.textContent = "OneDrive is not set up in this copy of the player.";
+    } else if (view.needsConnect) {
+      status.textContent = "Connect OneDrive again to keep sharing.";
+    } else if (view.connected) {
+      status.textContent = "The list is in OneDrive.";
+    } else {
+      status.textContent = "The list stays in this browser.";
+    }
+  }
+  if (connect) {
+    connect.hidden = view.connected;
+    connect.textContent = view.needsConnect ? "Connect again" : "Connect OneDrive";
+  }
+  if (disconnect) {
+    disconnect.hidden = !view.connected && !view.needsConnect;
   }
 }
 
@@ -147,6 +197,7 @@ export function showSettings(): void {
   paintContinue();
   paintFeedProxy();
   paintSharedFolder();
+  paintOneDrive();
   paintLog();
 }
 
@@ -163,6 +214,7 @@ export function hideSettings(): void {
 export function wireSettings(): void {
   paintContinue();
   paintFeedProxy();
+  paintOneDrive();
   document.querySelector("#settings")?.addEventListener("click", () => {
     showSettings();
   });
@@ -191,8 +243,15 @@ export function wireSettings(): void {
   document.querySelector("#forgetFolder")?.addEventListener("click", () => {
     void forgetFolder();
   });
+  document.querySelector("#connectOneDrive")?.addEventListener("click", () => {
+    void connectOneDrive();
+  });
+  document.querySelector("#disconnectOneDrive")?.addEventListener("click", () => {
+    disconnectDrive();
+  });
   void restoreSharedFolder().then(() => {
     paintSharedFolder();
+    paintOneDrive();
   });
   wireLog();
 }

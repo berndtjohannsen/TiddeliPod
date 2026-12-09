@@ -138,7 +138,9 @@ body {
 /* Hidden with the rest of the group where a folder cannot be chosen. */
 #sharedFolderGroup[hidden],
 #chooseFolder[hidden],
-#forgetFolder[hidden] {
+#forgetFolder[hidden],
+#connectOneDrive[hidden],
+#disconnectOneDrive[hidden] {
   display: none;
 }
 

@@ -212,6 +212,16 @@
         </div>
         <p id="sharedFolderHint" class="log-hint">Choose a folder that Google Drive or Dropbox already syncs. The list, positions, and played marks are kept there in tiddelipod.json.</p>
       </div>
+      <!-- OneDrive keeps the same list for the phone and for other browsers. -->
+      <div id="oneDriveGroup">
+        <h3 class="settings-name">OneDrive</h3>
+        <p id="oneDriveStatus" class="shared-folder">The list stays in this browser.</p>
+        <div class="kind">
+          <button id="connectOneDrive" type="button">Connect OneDrive</button>
+          <button id="disconnectOneDrive" type="button" hidden>Disconnect</button>
+        </div>
+        <p class="log-hint">The list, positions, and played marks are kept in your OneDrive, in Apps/TiddeliPod/tiddelipod.json. A phone and another browser can use the same file.</p>
+      </div>
       <h3 class="settings-name">Log</h3>
       <div class="kind" role="group" aria-label="Log detail">
         <button id="logInformation" type="button" aria-pressed="true">Information</button>

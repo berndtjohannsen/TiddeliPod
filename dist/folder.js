@@ -1,5 +1,6 @@
 /** The optional shared folder. One file, tiddelipod.json, holds the list, positions, and played marks. */
 import { adoptSharedFile, libraryFileText, libraryParked, setSharedPublish } from "./library.js";
+import { oneDriveChosen, oneDriveFollowsLibrary, publishOneDrive, syncOneDrive } from "./onedrive.js";
 import { castView, player, state } from "./session.js";
 import { failureReason, log } from "./log.js";
 /** Where the chosen folder handle is kept. It cannot live in the settings text. */
@@ -45,9 +46,10 @@ export function sharedFolderState() {
 export function setSharedAdopted(handler) {
     adopted = handler;
 }
-/** Folder reads and writes wait until the list in this browser has been loaded. */
+/** Folder reads and writes wait until the list in this browser has been loaded. OneDrive waits with them. */
 export function sharedFolderFollowsLibrary() {
     followLibrary = true;
+    oneDriveFollowsLibrary();
 }
 /** Run one folder task after the one already running. */
 function queue(task) {
@@ -263,8 +265,11 @@ async function publishNow() {
         log("debug", "Wrote the shared list.");
     }
 }
-/** Look at the shared file. While sound is playing, a newer file waits unless this start asked for it. */
+/** Look at the shared file. OneDrive is the shared file while it is connected. */
 export function syncSharedFolder(force = false) {
+    if (oneDriveChosen()) {
+        return syncOneDrive(force);
+    }
     return queue(async () => {
         try {
             await syncNow(force);
@@ -361,8 +366,11 @@ export function watchSharedFolder() {
 }
 /** True after the user has been told that a folder write failed. The slow position save must not repeat it. */
 let publishNoted = false;
-/** Saves publish the list here. Registered once, when this module loads. */
+/** Saves publish the list here. OneDrive is the shared file while it is connected. */
 async function publishSharedFolder() {
+    if (oneDriveChosen()) {
+        return publishOneDrive();
+    }
     try {
         await queue(publishNow);
         publishNoted = false;

@@ -7,6 +7,7 @@ import { iconButton, note } from "./dom.js";
 import { clock } from "./format.js";
 import { icons } from "./icons.js";
 import { setSharedAdopted, sharedFolderFollowsLibrary, syncSharedFolder, watchSharedFolder } from "./folder.js";
+import { prepareOneDrive, setOneDriveAdopted } from "./onedrive.js";
 import { keepPosition, loadLibrary, notePosition, rememberPlayed, watchLibrary } from "./library.js";
 import { Player } from "./player.js";
 import { drawPodcasts, episodeAfter, holdEpisode, onEpisode, refreshAll } from "./podcasts.js";
@@ -193,6 +194,7 @@ export async function start() {
         closeSpeakerMenu();
     });
     wireAdd();
+    await prepareOneDrive();
     wireSettings();
     wireSpeakers(closeSleepMenu);
     wireChromecast();
@@ -235,7 +237,7 @@ export async function start() {
     });
     watchLibrary();
     watchSharedFolder();
-    setSharedAdopted(async (podcastsChanged) => {
+    const onSharedList = async (podcastsChanged) => {
         const track = state.track;
         const quiet = player.paused || track.kind === "none";
         if (quiet && track.kind === "live" && !state.channels.some((channel) => channel.url === track.url)) {
@@ -262,7 +264,9 @@ export async function start() {
         drawChannels();
         drawPodcasts();
         syncTransport();
-    });
+    };
+    setSharedAdopted(onSharedList);
+    setOneDriveAdopted(onSharedList);
     try {
         await loadLibrary();
     }
