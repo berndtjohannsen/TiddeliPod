@@ -1,9 +1,10 @@
 import { drawChannels } from "./channels.js";
-import { failureReason, log } from "./settings.js";
+import { failureReason, log } from "./log.js";
 import { askRemove, showInfo } from "./dialogs.js";
 import { note, paint } from "./dom.js";
 import { aboutText, clock, descriptionFragment, descriptionPreview, episodeSummary, emptyPodcast, hostOf, published } from "./format.js";
 import { icons } from "./icons.js";
+import { syncSharedFolder } from "./folder.js";
 import { forgetFeed, keepPosition, rememberPlayed } from "./library.js";
 import { parseRss } from "./rss.js";
 import { askCast, castControl, castView, fading, player, readDeviceSettings, releaseFade, sounding, state } from "./session.js";
@@ -379,6 +380,13 @@ export async function onEpisode(episode: Episode): Promise<void> {
     holdEpisode();
     log("information", `Paused ${episode.title}.`);
     return;
+  }
+  await syncSharedFolder(true);
+  const at = state.positions.get(episode.audioUrl) ?? 0;
+  if (castView.connected && castView.url === episode.audioUrl && Math.abs(castView.currentTime - at) > 0.5) {
+    castControl()?.seekTo(at);
+  } else if (!castView.connected && player.duration > 0 && player.mediaUrl() === episode.audioUrl && Math.abs(player.currentTime - at) > 0.5) {
+    player.seek(at);
   }
   state.track = { kind: "episode", url: episode.audioUrl, title: episode.title };
   try {

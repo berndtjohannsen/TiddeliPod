@@ -1,62 +1,7 @@
-/** Settings. Playback choices are kept. The log always keeps information. Debug is for this visit only. */
+/** Settings. Playback choices and the shared folder are kept on this device. */
+import { forgetSharedFolder, pickSharedFolder, restoreSharedFolder, sharedFolderState, syncSharedFolder, } from "./folder.js";
+import { log, paintLog, wireLog } from "./log.js";
 import { readDeviceSettings, rememberContinue, rememberFeedProxy } from "./session.js";
-/** Information on every start. Debug is chosen only for the current visit. */
-let level = "information";
-/** Lines from this visit. A new start begins empty, at information. */
-const lines = [];
-/** Enough for one visit without growing without limit. */
-const maxLines = 200;
-/** A short reason from a failed call, for the debug log. */
-export function failureReason(error) {
-    if (error instanceof DOMException) {
-        return error.message ? `${error.name}: ${error.message}` : error.name;
-    }
-    if (typeof error === "object" && error !== null) {
-        const record = error;
-        const code = record.code === undefined ? "" : String(record.code);
-        const description = typeof record.description === "string" ? record.description : "";
-        if (code && description) {
-            return `${code}: ${description}`;
-        }
-        if (code) {
-            return code;
-        }
-        if (description) {
-            return description;
-        }
-        if (typeof record.message === "string" && record.message) {
-            return record.message;
-        }
-        if (typeof record.name === "string" && record.name) {
-            return record.name;
-        }
-    }
-    if (typeof error === "string" && error) {
-        return error;
-    }
-    return "unknown";
-}
-/** Record a line. Debug lines are kept only while debug is chosen. */
-export function log(entryLevel, message) {
-    const text = message.trim();
-    if (!text || (entryLevel === "debug" && level !== "debug")) {
-        return;
-    }
-    lines.push({ at: new Date(), level: entryLevel, message: text });
-    if (lines.length > maxLines) {
-        lines.shift();
-    }
-    drawLog();
-}
-/** Choose the detail for this visit. The next start uses information again. */
-function chooseLevel(next) {
-    if (level === next) {
-        return;
-    }
-    level = next;
-    paintLevel();
-    log("information", next === "debug" ? "Log detail is debug until the next start." : "Log detail is information.");
-}
 /** Show the saved feed proxy address. Empty means feeds are read directly. */
 function paintFeedProxy() {
     const input = document.querySelector("#feedProxy");
@@ -71,31 +16,87 @@ function paintContinue() {
         input.checked = readDeviceSettings().continueNext;
     }
 }
-/** Mark the chosen detail. */
-function paintLevel() {
-    document.querySelector("#logInformation")?.setAttribute("aria-pressed", level === "information" ? "true" : "false");
-    document.querySelector("#logDebug")?.setAttribute("aria-pressed", level === "debug" ? "true" : "false");
-}
-/** Draw the lines for the current detail. Debug lines stay hidden while information is chosen. */
-function drawLog() {
-    const list = document.querySelector("#logLines");
-    if (!list) {
+/** Ask for a folder, then read or write its list. Closing the question leaves the current choice. */
+async function chooseFolder() {
+    const result = await pickSharedFolder();
+    paintSharedFolder();
+    const name = sharedFolderState().name;
+    if (result === "closed") {
+        log("debug", "Folder choice was closed.");
         return;
     }
-    list.replaceChildren();
-    for (const line of lines) {
-        if (line.level === "debug" && level !== "debug") {
-            continue;
-        }
-        const item = document.createElement("li");
-        const time = document.createElement("time");
-        time.dateTime = line.at.toISOString();
-        time.textContent = line.at.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
-        item.append(time, document.createTextNode(line.level === "debug" ? `Debug. ${line.message}` : line.message));
-        list.append(item);
+    if (result === "denied") {
+        log("information", "The folder was not allowed.");
+        return;
     }
-    if (list.parentElement) {
-        list.parentElement.scrollTop = list.parentElement.scrollHeight;
+    if (result === "failed") {
+        log("information", "The folder could not be chosen.");
+        return;
+    }
+    log("information", result === "allowed" ? `Folder ${name} is allowed.` : `Folder ${name} will hold the list.`);
+    await syncSharedFolder();
+    paintSharedFolder();
+}
+/** Forget the folder. The list in this browser, and the file in the folder, are left as they are. */
+async function forgetFolder() {
+    const view = sharedFolderState();
+    const name = view.chosen ? view.name : "";
+    if (!(await forgetSharedFolder())) {
+        log("information", "The folder could not be forgotten.");
+        return;
+    }
+    paintSharedFolder();
+    log("information", name === "" ? "The folder is forgotten." : `Folder ${name} is forgotten.`);
+}
+/** Show the remembered folder, or that the list still stays in this browser. */
+function paintSharedFolder() {
+    const group = document.querySelector("#sharedFolderGroup");
+    if (!group) {
+        return;
+    }
+    const view = sharedFolderState();
+    group.hidden = false;
+    const status = document.querySelector("#sharedFolderStatus");
+    const choose = document.querySelector("#chooseFolder");
+    const forget = document.querySelector("#forgetFolder");
+    const hint = document.querySelector("#sharedFolderHint");
+    if (!view.offered) {
+        if (status) {
+            status.textContent = "This browser keeps the list on this device.";
+        }
+        if (choose) {
+            choose.hidden = true;
+        }
+        if (forget) {
+            forget.hidden = true;
+        }
+        if (hint) {
+            hint.textContent = "Chrome and Edge can choose a shared folder. This browser keeps its own list.";
+        }
+        return;
+    }
+    if (choose) {
+        choose.hidden = false;
+    }
+    if (hint) {
+        hint.textContent = "Choose a folder that Google Drive or Dropbox already syncs. The list, positions, and played marks are kept there in tiddelipod.json.";
+    }
+    if (status) {
+        if (!view.chosen) {
+            status.textContent = "The list stays in this browser.";
+        }
+        else if (view.allowed) {
+            status.textContent = view.name;
+        }
+        else {
+            status.textContent = `${view.name}. Allow this folder again to use it.`;
+        }
+    }
+    if (choose) {
+        choose.textContent = !view.chosen ? "Choose folder" : view.allowed ? "Change folder" : "Allow folder";
+    }
+    if (forget) {
+        forget.hidden = !view.chosen;
     }
 }
 /** Show the player and the lists when no other screen is open. */
@@ -134,8 +135,8 @@ export function showSettings() {
     }
     paintContinue();
     paintFeedProxy();
-    paintLevel();
-    drawLog();
+    paintSharedFolder();
+    paintLog();
 }
 /** Close settings. The player returns when the add screen is not open. */
 export function hideSettings() {
@@ -145,7 +146,7 @@ export function hideSettings() {
     }
     showMain();
 }
-/** Wire the settings screen. The log level is information, including after a previous debug visit. */
+/** Wire the settings screen. */
 export function wireSettings() {
     paintContinue();
     paintFeedProxy();
@@ -171,11 +172,14 @@ export function wireSettings() {
     document.querySelector("#settingsBack")?.addEventListener("click", () => {
         hideSettings();
     });
-    document.querySelector("#logInformation")?.addEventListener("click", () => {
-        chooseLevel("information");
+    document.querySelector("#chooseFolder")?.addEventListener("click", () => {
+        void chooseFolder();
     });
-    document.querySelector("#logDebug")?.addEventListener("click", () => {
-        chooseLevel("debug");
+    document.querySelector("#forgetFolder")?.addEventListener("click", () => {
+        void forgetFolder();
     });
-    log("information", "Started.");
+    void restoreSharedFolder().then(() => {
+        paintSharedFolder();
+    });
+    wireLog();
 }

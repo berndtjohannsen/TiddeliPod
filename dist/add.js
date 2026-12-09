@@ -1,5 +1,5 @@
 import { drawChannels } from "./channels.js";
-import { failureReason, log } from "./settings.js";
+import { failureReason, log } from "./log.js";
 import { note } from "./dom.js";
 import { emptyPodcast, httpUrl, published } from "./format.js";
 import { exportList, importList, rememberChannel, rememberPodcast } from "./library.js";

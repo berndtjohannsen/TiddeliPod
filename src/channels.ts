@@ -1,7 +1,8 @@
 import { askRemove, showAbout } from "./dialogs.js";
 import { note, paint } from "./dom.js";
-import { log } from "./settings.js";
+import { log } from "./log.js";
 import { icons } from "./icons.js";
+import { syncSharedFolder } from "./folder.js";
 import { forgetFeed } from "./library.js";
 import { askCast, castControl, fading, player, releaseFade, sounding, state } from "./session.js";
 import { syncTransport } from "./transport.js";
@@ -87,6 +88,7 @@ export async function onChannel(channel: Channel): Promise<void> {
     player.stopLive();
     log("information", `Stopped ${channel.name}.`);
   } else {
+    await syncSharedFolder(true);
     state.track = { kind: "live", url: channel.url, title: channel.name };
     try {
       if (!(await askCast(channel.url))) {

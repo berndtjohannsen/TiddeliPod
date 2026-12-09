@@ -1,6 +1,6 @@
 /** Chooses where this player's sound comes out. The headset must already be connected. */
 import { note } from "./dom.js";
-import { failureReason, log } from "./settings.js";
+import { failureReason, log } from "./log.js";
 import { castView, player } from "./session.js";
 
 /** One speaker the system already has. */

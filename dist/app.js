@@ -6,6 +6,7 @@ import { closeConfirm, closeInfo, wireDialogs } from "./dialogs.js";
 import { iconButton, note } from "./dom.js";
 import { clock } from "./format.js";
 import { icons } from "./icons.js";
+import { setSharedAdopted, sharedFolderFollowsLibrary, syncSharedFolder, watchSharedFolder } from "./folder.js";
 import { keepPosition, loadLibrary, notePosition, rememberPlayed, watchLibrary } from "./library.js";
 import { Player } from "./player.js";
 import { drawPodcasts, episodeAfter, holdEpisode, onEpisode, refreshAll } from "./podcasts.js";
@@ -100,7 +101,7 @@ export async function start() {
         else if (state.track.kind === "live") {
             const title = state.track.title;
             const url = state.track.url;
-            void askCast(url).then((sent) => {
+            void syncSharedFolder(true).then(() => askCast(url)).then((sent) => {
                 if (sent) {
                     syncTransport();
                     drawChannels();
@@ -211,6 +212,7 @@ export async function start() {
         syncTransport();
         drawChannels();
         drawPodcasts();
+        void syncSharedFolder();
     });
     player.on("ended", () => {
         if (state.track.kind === "episode") {
@@ -232,12 +234,43 @@ export async function start() {
         syncTransport();
     });
     watchLibrary();
+    watchSharedFolder();
+    setSharedAdopted(async (podcastsChanged) => {
+        const track = state.track;
+        const quiet = player.paused || track.kind === "none";
+        if (quiet && track.kind === "live" && !state.channels.some((channel) => channel.url === track.url)) {
+            player.stopLive();
+            state.track = { kind: "none" };
+        }
+        if (quiet && track.kind === "episode") {
+            const listed = state.podcasts.some((podcast) => podcast.episodes.some((episode) => episode.audioUrl === track.url));
+            const marked = state.positions.has(track.url) || state.played.has(track.url);
+            if (!listed && !marked) {
+                player.stopLive();
+                state.track = { kind: "none" };
+            }
+            else if (player.duration > 0) {
+                const at = state.positions.get(track.url) ?? 0;
+                if (Math.abs(player.currentTime - at) > 0.5) {
+                    player.seek(at);
+                }
+            }
+        }
+        if (podcastsChanged) {
+            await refreshAll();
+        }
+        drawChannels();
+        drawPodcasts();
+        syncTransport();
+    });
     try {
         await loadLibrary();
     }
     catch {
         note("The library file could not be read.");
     }
+    sharedFolderFollowsLibrary();
+    await syncSharedFolder();
     syncTransport();
     drawChannels();
     drawPodcasts();

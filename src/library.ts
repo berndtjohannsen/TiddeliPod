@@ -1,5 +1,5 @@
 import { note } from "./dom.js";
-import { failureReason, log } from "./settings.js";
+import { failureReason, log } from "./log.js";
 import { emptyPodcast } from "./format.js";
 import { state } from "./session.js";
 
@@ -44,6 +44,24 @@ let saveTimer = 0;
 
 /** This tab has handed the player to another window and must not write over it. */
 let parked = false;
+
+/** Writes the shared folder when one is in use. Empty when that write worked or there is no folder. */
+let publishShared: () => Promise<string> = async () => "";
+
+/** The shared-folder code registers this. A page with no folder leaves it unused. */
+export function setSharedPublish(publish: () => Promise<string>): void {
+  publishShared = publish;
+}
+
+/** True after this tab has given the list to the pop-out window. */
+export function libraryParked(): boolean {
+  return parked;
+}
+
+/** The shared file text. The same list the browser keeps, with positions and played marks. */
+export function libraryFileText(): string {
+  return `${JSON.stringify(libraryBody(), null, 2)}\n`;
+}
 
 /** Stop further saves. The window that was popped out owns the list now. */
 export function parkLibrary(): void {
@@ -231,7 +249,39 @@ export function watchLibrary(): void {
       body: JSON.stringify(libraryBody()),
       keepalive: true,
     });
+    void publishShared();
   });
+}
+
+/**
+ * Take a shared file as this player's list.
+ * Podcasts that are still in the list keep the episodes already fetched.
+ * Returns true when a podcast was added or removed, so those feeds can be read.
+ */
+export function adoptSharedFile(data: unknown): boolean {
+  const next = readFeeds(data);
+  const nextPodcasts = next.filter(isRss).map((feed) => feed.url);
+  const previousPodcasts = feeds.filter(isRss).map((feed) => feed.url);
+  const podcastsChanged = nextPodcasts.join("\n") !== previousPodcasts.join("\n");
+  const kept = new Map(state.podcasts.map((podcast) => [podcast.url, podcast]));
+  listDescription = readListDescription(data);
+  feeds = next;
+  state.channels = next.filter(isLive).map((feed) => ({
+    name: feed.name,
+    url: feed.url,
+    description: feed.description,
+  }));
+  state.podcasts = next.filter(isRss).map((feed) => kept.get(feed.url) ?? emptyPodcast(feed.url));
+  state.played = new Set(next.filter(isRss).flatMap((feed) => feed.playedEpisodes));
+  state.positions = new Map(
+    next.filter(isRss).flatMap((feed) => Object.entries(feed.playbackPositions)),
+  );
+  if (state.openPodcastUrl !== "" && !state.podcasts.some((podcast) => podcast.url === state.openPodcastUrl)) {
+    state.openPodcastUrl = "";
+  }
+  libraryStoreDetail();
+  void writeLibraryFile();
+  return podcastsChanged;
 }
 
 /** Store a whole-second position on the podcast that owns the episode. */
@@ -286,9 +336,11 @@ async function saveNow(): Promise<void> {
       unsaved = false;
       const stored = libraryStoreDetail();
       const written = await writeLibraryFile();
-      if (stored && written) {
+      const shared = await publishShared();
+      if (stored && written && shared) {
         log("debug", stored);
         log("debug", written);
+        log("debug", shared);
         note("Could not save the list.");
         break;
       }

@@ -2,7 +2,7 @@
 import { onChannel } from "./channels.js";
 import { parkLibrary, keepPosition } from "./library.js";
 import { note } from "./dom.js";
-import { failureReason, log } from "./settings.js";
+import { failureReason, log } from "./log.js";
 import { onEpisode } from "./podcasts.js";
 import { castControl, castView, player, state } from "./session.js";
 /** Content size asked of the browser. The phone fills that window. */

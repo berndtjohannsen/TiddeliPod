@@ -1,7 +1,7 @@
 /** Chromecast through Google's sender. The device is chosen first. TiddeliPod stays the control. */
 import { drawChannels } from "./channels.js";
 import { note } from "./dom.js";
-import { failureReason, log } from "./settings.js";
+import { failureReason, log } from "./log.js";
 import { keepPosition, notePosition } from "./library.js";
 import { drawPodcasts } from "./podcasts.js";
 import { player, readDeviceSettings, setCastControl, setCastOffer, state, castView } from "./session.js";

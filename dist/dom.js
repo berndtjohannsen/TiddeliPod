@@ -1,4 +1,4 @@
-import { log } from "./settings.js";
+import { log } from "./log.js";
 /** Put one of the fixed icons into a button. */
 export function paint(button, icon) {
     button.innerHTML = icon;

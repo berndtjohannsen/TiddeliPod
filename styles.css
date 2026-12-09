@@ -100,7 +100,7 @@ body {
   transform: rotate(180deg);
 }
 
-/* A group of settings. Playback is one. The log is another. */
+/* A group of settings. Playback is one. The shared folder is another. The log is another. */
 .settings-name {
   margin: 4px 0 8px;
   font-size: 0.85rem;
@@ -125,6 +125,21 @@ body {
   height: 22px;
   margin: 0;
   flex: 0 0 auto;
+}
+
+/* The folder remembered for the shared list, or the line that says the list stays here. */
+.shared-folder {
+  margin: 0 0 12px;
+  font-size: 1rem;
+  font-weight: 600;
+  color: #1a1a1a;
+}
+
+/* Hidden with the rest of the group where a folder cannot be chosen. */
+#sharedFolderGroup[hidden],
+#chooseFolder[hidden],
+#forgetFolder[hidden] {
+  display: none;
 }
 
 /* The settings log. Information lines are always shown. Debug lines appear only while debug is on. */

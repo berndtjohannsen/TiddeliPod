@@ -51,7 +51,12 @@ const server = http.createServer((request, response) => {
       return;
     }
     const type = types[path.extname(full)] ?? "application/octet-stream";
-    response.writeHead(200, { "Content-Type": type });
+    // The version file is always re-read. These files must be too, or Firefox keeps an old page.
+    const fresh = [".html", ".js", ".css", ".json"].includes(path.extname(full));
+    response.writeHead(200, {
+      "Content-Type": type,
+      ...(fresh ? { "Cache-Control": "no-store" } : {}),
+    });
     response.end(data);
   });
 });

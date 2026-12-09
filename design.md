@@ -66,7 +66,7 @@ When a podcast is started, the player reads the latest position.
 
 While the player is in use, it updates the shared list when podcasts or channels are added or removed. While something is playing, it slowly updates the current podcast position, so listening can continue on another device.
 
-The player tries to update itself when the shared information changes, within reason. If it is actually playing something, it does not need to do anything about that.
+The player tries to update itself when the shared information changes, within reason. If it is actually playing something, it does not need to do anything about that. While sound is playing, the position keeps being written and a newer file waits. When the sound stops, when the player is shown again with nothing playing, or when an episode or channel is started, a newer file replaces the list. Starting playback reads that file first and uses its position. The first time a folder is chosen, a missing file is written from this player, even during playback. A file already in the folder is the list, and it is applied once nothing is playing.
 
 ## Main screen
 
@@ -97,11 +97,11 @@ Adding a channel works as in the previous player. The user enters a name and the
 
 The File tab is a way to share podcasts and channels between users. Download writes `tiddelipod.json` with the list only. Playback positions and played marks are not in that file. Load asks whether the list is a file or an address, and then adds entries. It does not replace the list already there. An item whose URL is already present is left as it is. Nothing already there is removed.
 
-General configuration is a separate page, opened by the settings icon. Playback choices are one group. The log is another. More choices are added to a group, and a new group is added when they are a different kind of choice. Each choice is kept in this browser, with a default for a visit that has not chosen it yet.
+General configuration is a separate page, opened by the settings icon. Playback choices are one group. The shared folder is another. A browser that can choose a folder offers that choice. A browser that cannot, such as Firefox, says the list stays on this device. The log is another. More choices are added to a group, and a new group is added when they are a different kind of choice. Each choice is kept in this browser, with a default for a visit that has not chosen it yet.
 
 Continue with the next episode is off until the user turns it on. When it is on and an episode plays through to the end, the following episode in that podcast starts. The order is the order of the list. When it is the last episode, playback stops. When the choice is off, playback stops at the end, as before.
 
-The log always keeps information: what started, what is playing, and the short notes the player shows. The user can raise it to debug for the address and for the reason a feed, a search, a station list, a save, or Chromecast failed. Debug is not kept. The next start uses information again. The shared directory, the maximum space for stored episodes, and the rewind and fast-forward jump length are not in settings yet. The jump length stays at 10 seconds. Further general settings will be defined during development. One example is buffer parameters.
+The log always keeps information: what started, what is playing, and the short notes the player shows. The user can raise it to debug for the address and for the reason a feed, a search, a station list, a save, or Chromecast failed. Debug is not kept. The next start uses information again. The shared folder can be chosen in settings. The choice is remembered on this device. The list, the positions, and the played marks are written to tiddelipod.json in that folder. The maximum space for stored episodes and the rewind and fast-forward jump length are not in settings yet. The jump length stays at 10 seconds. Further general settings will be defined during development. One example is buffer parameters.
 
 ## Playback controls
 

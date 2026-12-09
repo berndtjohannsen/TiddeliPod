@@ -2,7 +2,7 @@
 import { drawChannels, dropChannel } from "./channels.js";
 import { showAbout } from "./dialogs.js";
 import { note, paint } from "./dom.js";
-import { failureReason, log } from "./settings.js";
+import { failureReason, log } from "./log.js";
 import { httpUrl } from "./format.js";
 import { icons } from "./icons.js";
 import { rememberChannel } from "./library.js";
