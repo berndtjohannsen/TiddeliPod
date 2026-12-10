@@ -120,6 +120,36 @@ export function exportList(): { version: "1.0"; description: string; feeds: Arra
   };
 }
 
+/** Move a channel or a podcast one step among its own kind. The other kind stays where it is. */
+export function moveFeed(kind: "live" | "rss", url: string, direction: -1 | 1): boolean {
+  const shown = kind === "live" ? state.channels : state.podcasts;
+  const index = shown.findIndex((item) => item.url === url);
+  const next = index + direction;
+  if (index < 0 || next < 0 || next >= shown.length) {
+    return false;
+  }
+  const from = feeds.findIndex((feed) => feed.type === kind && feed.url === shown[index].url);
+  const to = feeds.findIndex((feed) => feed.type === kind && feed.url === shown[next].url);
+  if (from < 0 || to < 0) {
+    return false;
+  }
+  swap(feeds, from, to);
+  if (kind === "live") {
+    swap(state.channels, index, next);
+  } else {
+    swap(state.podcasts, index, next);
+  }
+  void saveNow();
+  return true;
+}
+
+/** Exchange two entries. */
+function swap<T>(items: T[], index: number, next: number): void {
+  const held = items[index];
+  items[index] = items[next];
+  items[next] = held;
+}
+
 /** Add a channel to the saved list. */
 export function rememberChannel(name: string, url: string, description: string): void {
   feeds.push({ type: "live", name, url, description });

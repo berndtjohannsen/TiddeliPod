@@ -1,21 +1,51 @@
 import { askRemove, showAbout } from "./dialogs.js";
-import { note, paint } from "./dom.js";
+import { focusMove, moveButtons, note, paint, paintReorder } from "./dom.js";
 import { log } from "./log.js";
 import { icons } from "./icons.js";
 import { syncSharedFolder } from "./folder.js";
-import { forgetFeed } from "./library.js";
+import { forgetFeed, moveFeed } from "./library.js";
 import { askCast, castControl, fading, player, releaseFade, sounding, state } from "./session.js";
 import { syncTransport } from "./transport.js";
+/** True while the channel rows show up and down instead of play and remove. */
+let reordering = false;
+/** Wire the heading control that arranges the channels. */
+export function wireChannelReorder() {
+    document.querySelector("#reorderChannels")?.addEventListener("click", () => {
+        reordering = !reordering;
+        drawChannels();
+    });
+}
 /** Draw the channel list. */
 export function drawChannels() {
     const root = document.querySelector("#channels");
     if (!root) {
         return;
     }
+    if (state.channels.length < 2) {
+        reordering = false;
+    }
     root.replaceChildren();
-    for (const channel of state.channels) {
+    state.channels.forEach((channel, index) => {
         const row = document.createElement("div");
         row.className = "row";
+        row.dataset.url = channel.url;
+        if (reordering) {
+            const text = document.createElement("div");
+            text.className = "row-text";
+            const name = document.createElement("div");
+            name.className = "name";
+            name.textContent = channel.name;
+            text.append(name);
+            const [up, down] = moveButtons(channel.name, index, state.channels.length);
+            up.addEventListener("click", () => shiftChannel(channel.url, -1));
+            down.addEventListener("click", () => shiftChannel(channel.url, 1));
+            row.append(text, up, down);
+            const entry = document.createElement("div");
+            entry.className = "entry";
+            entry.append(row);
+            root.append(entry);
+            return;
+        }
         const play = document.createElement("button");
         play.type = "button";
         play.setAttribute("aria-label", `Play ${channel.name}`);
@@ -53,7 +83,16 @@ export function drawChannels() {
         entry.className = "entry";
         entry.append(row);
         root.append(entry);
+    });
+    paintReorder("#reorderChannels", reordering, state.channels.length);
+}
+/** Move one channel and keep the keyboard on that step. */
+function shiftChannel(url, direction) {
+    if (!moveFeed("live", url, direction)) {
+        return;
     }
+    drawChannels();
+    focusMove("#channels", url, direction < 0 ? "up" : "down");
 }
 /** Take a channel off the list. Stops it when it is the one playing. */
 export function dropChannel(url) {

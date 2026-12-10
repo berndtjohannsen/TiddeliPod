@@ -28,6 +28,8 @@ export const icons = {
     download: svg(`<path d="M12 3.5v8.5M8.2 9.2 12 13l3.8-3.8M6 16.5v3.5h12v-3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`),
     /** The same tray with a check. The episode is stored on this device. */
     downloaded: svg(`<path d="M8 8.5 10.7 11.2 16.2 5.5M6 16.5v3.5h12v-3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`),
+    /** Two pages. Copies the log lines that are shown. */
+    copy: svg(`<rect x="8" y="7" width="11" height="13" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M6 16H5.5A1.5 1.5 0 0 1 4 14.5v-9A1.5 1.5 0 0 1 5.5 4h8A1.5 1.5 0 0 1 15 5.5V6" fill="none" stroke="currentColor" stroke-width="2"/>`),
 };
 /** Rewind or fast-forward. The number of seconds sits inside the arrow. */
 export function skipIcon(direction, seconds) {

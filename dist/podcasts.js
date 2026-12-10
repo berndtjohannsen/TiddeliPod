@@ -1,13 +1,13 @@
 import { drawChannels } from "./channels.js";
 import { failureReason, log } from "./log.js";
 import { askRemove, showInfo } from "./dialogs.js";
-import { note, paint } from "./dom.js";
-import { aboutText, clock, descriptionFragment, descriptionPreview, episodeSummary, emptyPodcast, hostOf, published } from "./format.js";
+import { focusMove, moveButtons, note, paint, paintReorder } from "./dom.js";
+import { aboutText, descriptionFragment, descriptionPreview, episodeSummary, emptyPodcast, hostOf, playedOf, published } from "./format.js";
 import { icons } from "./icons.js";
 import { syncSharedFolder } from "./folder.js";
-import { forgetFeed, keepPosition, rememberPlayed } from "./library.js";
+import { forgetFeed, keepPosition, moveFeed, rememberPlayed } from "./library.js";
 import { parseRss } from "./rss.js";
-import { askCast, castControl, castView, fading, player, readDeviceSettings, releaseFade, sounding, state } from "./session.js";
+import { askCast, castControl, castView, fading, feedProxyPrefix, player, releaseFade, sounding, state } from "./session.js";
 import { syncTransport } from "./transport.js";
 /** The publisher answered with an error, so the proxy is not asked. */
 function publisherRefused(status) {
@@ -28,7 +28,7 @@ async function readFeed(url) {
         if (error instanceof Error && error.name === "PublisherStatus") {
             throw error;
         }
-        const prefix = readDeviceSettings().feedProxy.trim();
+        const prefix = feedProxyPrefix();
         if (prefix === "") {
             throw error;
         }
@@ -78,16 +78,59 @@ export async function refreshPodcast(url) {
 export function refreshAll() {
     return Promise.all(state.podcasts.map((podcast) => refreshPodcast(podcast.url))).then(() => undefined);
 }
+/** True while the podcast rows show up and down instead of information, refresh, and remove. */
+let reordering = false;
+/** Wire the heading control that arranges the podcasts. */
+export function wirePodcastReorder() {
+    document.querySelector("#reorderPodcasts")?.addEventListener("click", () => {
+        reordering = !reordering;
+        if (reordering) {
+            state.openPodcastUrl = "";
+        }
+        drawPodcasts();
+    });
+}
 /** Draw podcasts and the episodes already known. */
 export function drawPodcasts() {
     const root = document.querySelector("#podcasts");
     if (!root) {
         return;
     }
+    if (state.podcasts.length < 2) {
+        reordering = false;
+    }
     root.replaceChildren();
-    for (const podcast of state.podcasts) {
+    state.podcasts.forEach((podcast, index) => {
         const row = document.createElement("div");
         row.className = "row";
+        row.dataset.url = podcast.url;
+        if (reordering) {
+            const text = document.createElement("div");
+            text.className = "row-text";
+            const name = document.createElement("div");
+            name.className = "name";
+            name.textContent = podcast.title;
+            const heading = document.createElement("div");
+            heading.className = "name-block";
+            heading.append(name);
+            const summary = episodeSummary(podcast);
+            if (summary) {
+                const when = document.createElement("div");
+                when.className = "detail";
+                when.textContent = summary;
+                heading.append(when);
+            }
+            text.append(heading);
+            const [up, down] = moveButtons(podcast.title, index, state.podcasts.length);
+            up.addEventListener("click", () => shiftPodcast(podcast.url, -1));
+            down.addEventListener("click", () => shiftPodcast(podcast.url, 1));
+            row.append(text, up, down);
+            const entry = document.createElement("div");
+            entry.className = "entry";
+            entry.append(row);
+            root.append(entry);
+            return;
+        }
         const open = state.openPodcastUrl === podcast.url;
         const text = document.createElement("div");
         text.className = "row-text";
@@ -165,8 +208,17 @@ export function drawPodcasts() {
         else {
             root.append(entry);
         }
-    }
+    });
+    paintReorder("#reorderPodcasts", reordering, state.podcasts.length);
     drawSubscribed();
+}
+/** Move one podcast and keep the keyboard on that step. */
+function shiftPodcast(url, direction) {
+    if (!moveFeed("rss", url, direction)) {
+        return;
+    }
+    drawPodcasts();
+    focusMove("#podcasts", url, direction < 0 ? "up" : "down");
 }
 /** Take a podcast off the list, including its saved positions and played marks. */
 function dropPodcast(url) {
@@ -294,7 +346,10 @@ function episodeRow(feedUrl, episode) {
     meta.className = "episode-meta";
     const at = state.positions.get(episode.audioUrl) ?? 0;
     const when = published(episode.published);
-    meta.textContent = `${clock(at)}${when ? ` · ${when}` : ""}`;
+    meta.dataset.audio = episode.audioUrl;
+    meta.dataset.duration = String(episode.duration);
+    meta.dataset.when = when;
+    meta.textContent = episodeProgress(at, episode.duration, when);
     text.append(title, meta);
     const actions = document.createElement("div");
     actions.className = "episode-actions";
@@ -327,6 +382,44 @@ function episodeRow(feedUrl, episode) {
     actions.append(played, download);
     row.append(play, text, actions);
     return row;
+}
+/** Played time, the length, and the date, for one episode line. */
+function episodeProgress(at, total, when) {
+    const length = playedOf(at, total);
+    return when ? `${length} · ${when}` : length;
+}
+/** Refresh the played and total time on episodes already drawn. */
+export function paintEpisodeProgress() {
+    const rows = document.querySelectorAll(".episode-meta[data-audio]");
+    rows.forEach((meta) => {
+        const url = meta.dataset.audio ?? "";
+        let total = Number(meta.dataset.duration) || 0;
+        if (total <= 0) {
+            const fromCast = castView.connected && castView.url === url ? castView.duration : 0;
+            const fromPlayer = player.mediaUrl() === url ? player.duration : 0;
+            total = fromCast > 0 ? fromCast : fromPlayer;
+            if (total > 0) {
+                const whole = Math.floor(total);
+                meta.dataset.duration = String(whole);
+                rememberDuration(url, whole);
+                total = whole;
+            }
+        }
+        const at = state.positions.get(url) ?? 0;
+        const next = episodeProgress(at, total, meta.dataset.when ?? "");
+        if (meta.textContent !== next) {
+            meta.textContent = next;
+        }
+    });
+}
+/** Keep a length learned from playback, so a redraw still shows it. */
+function rememberDuration(audioUrl, seconds) {
+    for (const podcast of state.podcasts) {
+        const episode = podcast.episodes.find((item) => item.audioUrl === audioUrl);
+        if (episode && episode.duration <= 0) {
+            episode.duration = seconds;
+        }
+    }
 }
 /** The episode after this one in the same podcast, in the order the list shows. */
 export function episodeAfter(audioUrl) {

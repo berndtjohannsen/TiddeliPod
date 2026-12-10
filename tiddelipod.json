@@ -4,71 +4,34 @@
   "feeds": [
     {
       "type": "rss",
-      "url": "https://podcast.stream.schibsted.media/svd/267316192?podcast",
-      "playedEpisodes": [],
-      "playbackPositions": {
-        "https://flex2.acast.com/s/ledarredaktionen/u/dd-ab.akamaized.net/svd/vod/2026/12/4gpe1f59gi4mxlfssuf0w/podcast_128.mp3": 6,
-        "https://flex2.acast.com/s/ledarredaktionen/u/dd-ab.akamaized.net/svd/vod/2026/12/zxqhyyp5vh60kihbxesg3/podcast_128.mp3": 0
-      }
-    },
-    {
-      "type": "rss",
-      "url": "http://juridikpodden.libsyn.com/rss",
+      "url": "https://podcasts.files.bbci.co.uk/p02pc9tn.rss",
       "playedEpisodes": [],
       "playbackPositions": {}
     },
     {
       "type": "rss",
-      "url": "https://podcast.stream.schibsted.media/svd/267316212?podcast",
+      "url": "https://podcasts.files.bbci.co.uk/p02nq0gn.rss",
       "playedEpisodes": [],
       "playbackPositions": {}
     },
     {
       "type": "live",
       "name": "Sveriges Radio P1",
-      "url": "https://live1.sr.se/p1-aac-32",
-      "description": "P1 är kanalen som bevakar nyheter, samhällsfrågor, kultur, vetenskap och livsstil. Lyssna direkt och fördjupa dig."
+      "url": "https://sverigesradio.se/topsy/direkt/132-hi-mp3",
+      "description": "News and culture from Swedish Radio"
+    },
+    {
+      "type": "live",
+      "name": "Sveriges Radio P2",
+      "url": "https://live1.sr.se/p2-aac-32",
+      "description": "P2 är kanalen som erbjuder avkopplande klassisk musik, folkmusik samt jazz dygnet runt. Lyssna och njut."
     },
     {
       "type": "live",
       "name": "Sveriges Radio P3",
       "url": "https://live1.sr.se/p3-aac-32",
       "description": "P3 är kanalen för den musikintresserade publiken som också bjuder på underhållning, nyheter och populärkultur. Lyssna direkt."
-    },
-    {
-      "type": "rss",
-      "url": "https://feed.pod.space/kapitalet",
-      "playedEpisodes": [],
-      "playbackPositions": {
-        "https://media.pod.space/kapitalet/1-v4-cybersecurity_261205.mp3": 55,
-        "https://media.pod.space/kapitalet/rickard-and-jacob_261128.mp3": 30
-      }
-    },
-    {
-      "type": "rss",
-      "url": "https://feeds.acast.com/public/shows/634fff82ea47f10012bfb273",
-      "playedEpisodes": [],
-      "playbackPositions": {}
-    },
-    {
-      "type": "rss",
-      "url": "https://feeds.acast.com/public/shows/3544984e-0e49-4fcd-9bfd-f10a04b60e71",
-      "playedEpisodes": [],
-      "playbackPositions": {
-        "https://sphinx.acast.com/p/acast/s/historiepodden/e/6b112952ea5951cae91d73af/media.mp3": 1529
-      }
-    },
-    {
-      "type": "rss",
-      "url": "https://feeds.acast.com/public/shows/643c05f1672f9f0011674bea",
-      "playedEpisodes": [],
-      "playbackPositions": {}
-    },
-    {
-      "type": "rss",
-      "url": "https://feeds.acast.com/public/shows/e5c34ead-ee36-5595-9862-c491b07d1e0c",
-      "playedEpisodes": [],
-      "playbackPositions": {}
     }
+    
   ]
 }

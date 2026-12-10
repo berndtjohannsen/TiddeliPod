@@ -1,13 +1,13 @@
 /** The optional OneDrive list. One file, tiddelipod.json, in the app folder Apps/TiddeliPod. */
 import { adoptSharedFile, libraryFileText, libraryParked } from "./library.js";
-import { castView, player, state } from "./session.js";
+import { castView, configFileName, configFileText, player, reconcileSharedConfig, state } from "./session.js";
 import { failureReason, log } from "./log.js";
 
-/**
- * The public id of this player's Microsoft app. Empty until that app is registered.
- * The redirect address registered for it must be this site, as a single-page app.
- */
-const onedriveClientId: string = "42f16e6b-686f-4aa0-b0c7-418b9e49d162";
+/** The public id of this copy's Microsoft app. Another copy replaces the id in this file. */
+const onedriveConfigUrl = "onedrive.json";
+
+/** Empty until onedrive.json has been read. A missing id leaves OneDrive unset. */
+let onedriveClientId = "";
 
 /** Where the connection is kept on this device. The list itself stays in OneDrive. */
 const storeKey = "tiddelipod-onedrive";
@@ -18,8 +18,14 @@ const seenKey = "tiddelipod-onedrive-seen";
 /** Held only while Microsoft's page is open, so the return can be checked. */
 const pendingKey = "tiddelipod-onedrive-auth";
 
+/** Which connected cloud keeps the list. The folder and Dropbox wait while this is OneDrive. */
+const cloudKey = "tiddelipod-shared-cloud";
+
 /** The one shared file inside the OneDrive app folder. */
 const sharedName = "tiddelipod.json";
+
+/** The date of the choices file last accepted or written in this OneDrive. */
+const configSeenKey = "tiddelipod-onedrive-config-seen";
 
 /** Microsoft sign-in, and the file calls. Personal and work accounts both use common. */
 const authority = "https://login.microsoftonline.com/common/oauth2/v2.0";
@@ -109,6 +115,7 @@ export function oneDriveFollowsLibrary(): void {
 
 /** Finish a return from Microsoft's page, and load a connection saved earlier. */
 export async function prepareOneDrive(): Promise<void> {
+  await readClientId();
   session = readSaved();
   loaded = true;
   const url = new URL(location.href);
@@ -119,6 +126,9 @@ export async function prepareOneDrive(): Promise<void> {
     return;
   }
   const pending = readPending();
+  if (!pending || pending.state !== returnedState) {
+    return;
+  }
   clearPending();
   stripSignIn(url);
   if (error !== null) {
@@ -135,6 +145,7 @@ export async function prepareOneDrive(): Promise<void> {
     writeSaved(session);
     needsConnect = false;
     rememberSeen(0);
+    keepThisCloud();
     log("information", "The list is in OneDrive.");
   } catch (reason) {
     log("debug", `OneDrive could not be connected. ${failureReason(reason)}`);
@@ -151,6 +162,7 @@ export async function beginOneDrive(): Promise<OneDriveChoice> {
     const verifier = randomVerifier();
     const state = randomVerifier();
     sessionStorage.setItem(pendingKey, JSON.stringify({ verifier, state }));
+    keepThisCloud();
     const url = new URL(`${authority}/authorize`);
     url.searchParams.set("client_id", onedriveClientId);
     url.searchParams.set("response_type", "code");
@@ -177,6 +189,7 @@ export function disconnectOneDrive(): void {
   localStorage.removeItem(storeKey);
   rememberSeen(0);
   clearPending();
+  releaseThisCloud();
 }
 
 /** Look at the OneDrive file. While sound is playing, a newer file waits unless this start asked for it. */
@@ -187,6 +200,24 @@ export function syncOneDrive(force = false): Promise<void> {
     } catch (error) {
       log("debug", `OneDrive could not be read. ${failureReason(error)}`);
       log("information", "OneDrive could not be read.");
+    }
+    try {
+      await syncConfig();
+    } catch (error) {
+      log("debug", `The shared choices could not be read. ${failureReason(error)}`);
+      log("information", "The shared choices could not be read.");
+    }
+  });
+}
+
+/** Write the choices file. A user change does not wait for playback to stop. */
+export function publishOneDriveConfig(): Promise<void> {
+  return queue(async () => {
+    try {
+      await syncConfig(true);
+    } catch (error) {
+      log("debug", `The shared choices could not be updated. ${failureReason(error)}`);
+      log("information", "The shared choices could not be updated.");
     }
   });
 }
@@ -213,6 +244,26 @@ function queue(task: () => Promise<void>): Promise<void> {
   const run = tail.then(task, task);
   tail = run.then(() => undefined, () => undefined);
   return run;
+}
+
+/** Read this copy's Microsoft app id. A missing or empty file leaves OneDrive unset. */
+async function readClientId(): Promise<void> {
+  try {
+    const response = await fetch(onedriveConfigUrl, { cache: "no-store" });
+    if (!response.ok) {
+      return;
+    }
+    const data: unknown = await response.json();
+    if (typeof data !== "object" || data === null || !("clientId" in data)) {
+      return;
+    }
+    const id = (data as { clientId: unknown }).clientId;
+    if (typeof id === "string") {
+      onedriveClientId = id.trim();
+    }
+  } catch {
+    onedriveClientId = "";
+  }
 }
 
 /** The saved connection, read once per visit unless sign-in replaces it. */
@@ -390,8 +441,13 @@ async function tokenSession(body: URLSearchParams, previous: OneDriveSession | n
 }
 
 /** The list file, or nothing when OneDrive does not have it yet. The bytes come from a short download address so the browser can read them. */
-async function readSharedFile(token: string): Promise<{ text: string; modified: number } | null> {
-  const found = await graph("GET", `${itemUrl()}?select=${encodeURIComponent("lastModifiedDateTime,@microsoft.graph.downloadUrl")}`, token);
+function readSharedFile(token: string): Promise<{ text: string; modified: number } | null> {
+  return readNamedFile(token, sharedName);
+}
+
+/** One file in the app folder, or nothing when OneDrive does not have it yet. */
+async function readNamedFile(token: string, name: string): Promise<{ text: string; modified: number } | null> {
+  const found = await graph("GET", `${itemUrl(name)}?select=${encodeURIComponent("lastModifiedDateTime,@microsoft.graph.downloadUrl")}`, token);
   if (found.status === 404) {
     return null;
   }
@@ -412,8 +468,13 @@ async function readSharedFile(token: string): Promise<{ text: string; modified: 
 }
 
 /** Write the current list and return the file's own date. */
-async function writeSharedFile(token: string): Promise<number> {
-  const written = await graph("PUT", contentUrl(), token, libraryFileText());
+function writeSharedFile(token: string): Promise<number> {
+  return writeNamedFile(token, sharedName, libraryFileText());
+}
+
+/** Write one file in the app folder and return its own date. */
+async function writeNamedFile(token: string, name: string, body: string): Promise<number> {
+  const written = await graph("PUT", contentUrl(name), token, body);
   if (!written.response.ok) {
     throw new Error(`OneDrive replied ${written.response.status}.`);
   }
@@ -441,13 +502,29 @@ async function graph(
 }
 
 /** The file's description. */
-function itemUrl(): string {
-  return `${graphRoot}:/${sharedName}`;
+function itemUrl(name: string): string {
+  return `${graphRoot}:/${name}`;
 }
 
 /** The file's bytes. */
-function contentUrl(): string {
-  return `${graphRoot}:/${sharedName}:/content`;
+function contentUrl(name: string): string {
+  return `${graphRoot}:/${name}:/content`;
+}
+
+/** Read or write the choices file. A user change is written even while sound is playing. */
+async function syncConfig(forceWrite = false): Promise<void> {
+  if (libraryParked() || !oneDriveChosen()) {
+    return;
+  }
+  if (!forceWrite && !followLibrary) {
+    return;
+  }
+  await reconcileSharedConfig(
+    async () => withToken((token) => readNamedFile(token, configFileName)),
+    () => withToken((token) => writeNamedFile(token, configFileName, configFileText())),
+    configSeenKey,
+    forceWrite,
+  );
 }
 
 /** Take a newer file into this player and remember its date. */
@@ -545,6 +622,18 @@ function rememberSeen(modified: number): void {
     return;
   }
   localStorage.removeItem(seenKey);
+}
+
+/** OneDrive keeps the list until the user disconnects it. */
+function keepThisCloud(): void {
+  localStorage.setItem(cloudKey, "onedrive");
+}
+
+/** Let Dropbox or the folder keep the list again after OneDrive is disconnected. */
+function releaseThisCloud(): void {
+  if (localStorage.getItem(cloudKey) === "onedrive") {
+    localStorage.removeItem(cloudKey);
+  }
 }
 
 /** True while this player or Chromecast is actually sounding. A pause is not sounding. */

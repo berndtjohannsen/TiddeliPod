@@ -1,4 +1,5 @@
 /** The visit log. Information is always kept. Debug lasts until the next start. */
+import { icons } from "./icons.js";
 /** Information on every start. Debug is chosen only for the current visit. */
 let level = "information";
 /** Lines from this visit. A new start begins empty, at information. */
@@ -61,17 +62,28 @@ function paintLevel() {
     document.querySelector("#logInformation")?.setAttribute("aria-pressed", level === "information" ? "true" : "false");
     document.querySelector("#logDebug")?.setAttribute("aria-pressed", level === "debug" ? "true" : "false");
 }
+/** One line as it is shown, including the time. */
+function lineText(line) {
+    const time = line.at.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+    const message = line.level === "debug" ? `Debug. ${line.message}` : line.message;
+    return `${time} ${message}`;
+}
+/** The lines for the current detail, in order. */
+function shownLines() {
+    return lines.filter((line) => line.level !== "debug" || level === "debug");
+}
 /** Draw the lines for the current detail. Debug lines stay hidden while information is chosen. */
 function drawLog() {
     const list = document.querySelector("#logLines");
-    if (!list) {
+    const scroller = document.querySelector("#logScroll");
+    if (!list || !scroller) {
         return;
     }
+    /* Follow only inside the log, and only when that box is on screen and already at its end. */
+    const nearEnd = scroller.clientHeight > 0
+        && scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < 48;
     list.replaceChildren();
-    for (const line of lines) {
-        if (line.level === "debug" && level !== "debug") {
-            continue;
-        }
+    for (const line of shownLines()) {
         const item = document.createElement("li");
         const time = document.createElement("time");
         time.dateTime = line.at.toISOString();
@@ -79,8 +91,23 @@ function drawLog() {
         item.append(time, document.createTextNode(line.level === "debug" ? `Debug. ${line.message}` : line.message));
         list.append(item);
     }
-    if (list.parentElement) {
-        list.parentElement.scrollTop = list.parentElement.scrollHeight;
+    if (nearEnd) {
+        scroller.scrollTop = scroller.scrollHeight;
+    }
+}
+/** Copy the lines that are shown. Debug lines are included only while debug is chosen. */
+async function copyLog() {
+    const text = shownLines().map(lineText).join("\n");
+    if (text === "") {
+        log("information", "The log is empty.");
+        return;
+    }
+    try {
+        await navigator.clipboard.writeText(text);
+        log("information", "The log was copied.");
+    }
+    catch {
+        log("information", "The log could not be copied.");
     }
 }
 /** Show the current detail and the lines kept for this visit. */
@@ -90,11 +117,18 @@ export function paintLog() {
 }
 /** Wire the detail buttons. The level is information, including after a previous debug visit. */
 export function wireLog() {
+    const copy = document.querySelector("#logCopy");
+    if (copy) {
+        copy.innerHTML = icons.copy;
+    }
     document.querySelector("#logInformation")?.addEventListener("click", () => {
         chooseLevel("information");
     });
     document.querySelector("#logDebug")?.addEventListener("click", () => {
         chooseLevel("debug");
+    });
+    copy?.addEventListener("click", () => {
+        void copyLog();
     });
     log("information", "Started.");
 }

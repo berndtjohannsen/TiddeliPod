@@ -6,6 +6,26 @@ function text(parent, selector) {
 function channelText(channel) {
     return text(channel, "description") || text(channel, "itunes\\:summary");
 }
+/** Seconds from an itunes duration. Feeds use a number, mm:ss, or hh:mm:ss. */
+function durationSeconds(raw) {
+    const value = raw.trim();
+    if (value === "") {
+        return 0;
+    }
+    if (/^\d+(\.\d+)?$/.test(value)) {
+        return Math.floor(Number(value));
+    }
+    const parts = value.split(":");
+    if (parts.length < 2 || parts.length > 3) {
+        return 0;
+    }
+    const numbers = parts.map((part) => Number(part));
+    if (numbers.some((part) => !Number.isFinite(part) || part < 0)) {
+        return 0;
+    }
+    const [hours, minutes, seconds] = parts.length === 3 ? numbers : [0, numbers[0], numbers[1]];
+    return Math.floor(hours * 3600 + minutes * 60 + seconds);
+}
 /** Turn an RSS document into episodes. Items without audio are skipped. */
 export function parseRss(xml) {
     const doc = new DOMParser().parseFromString(xml, "application/xml");
@@ -19,10 +39,12 @@ export function parseRss(xml) {
         if (!audioUrl) {
             continue;
         }
+        const duration = text(item, "itunes\\:duration") || text(item, "duration");
         episodes.push({
             title: text(item, "title") || "Untitled",
             audioUrl,
             published: text(item, "pubDate"),
+            duration: durationSeconds(duration),
         });
     }
     return {

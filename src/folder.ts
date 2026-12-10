@@ -1,7 +1,8 @@
 /** The optional shared folder. One file, tiddelipod.json, holds the list, positions, and played marks. */
 import { adoptSharedFile, libraryFileText, libraryParked, setSharedPublish } from "./library.js";
-import { oneDriveChosen, oneDriveFollowsLibrary, publishOneDrive, syncOneDrive } from "./onedrive.js";
-import { castView, player, state } from "./session.js";
+import { dropboxChosen, dropboxFollowsLibrary, publishDropbox, publishDropboxConfig, syncDropbox } from "./dropbox.js";
+import { oneDriveChosen, oneDriveFollowsLibrary, publishOneDrive, publishOneDriveConfig, syncOneDrive } from "./onedrive.js";
+import { castView, configFileName, configFileText, player, reconcileSharedConfig, setSharedConfigPublish, state } from "./session.js";
 import { failureReason, log } from "./log.js";
 
 /** Read or write access. The picker types are not in this compiler's library yet. */
@@ -36,8 +37,14 @@ const folderKey = "directory";
 /** The file's own date, remembered here so the shared file needs no timestamp field. */
 const seenKey = "tiddelipod-folder-seen";
 
+/** Which connected cloud keeps the list. Empty means the folder, when one is chosen. */
+const cloudKey = "tiddelipod-shared-cloud";
+
 /** The one shared file inside the chosen folder. */
 const sharedName = "tiddelipod.json";
+
+/** The date of the choices file last accepted or written in this folder. */
+const configSeenKey = "tiddelipod-folder-config-seen";
 
 /** The folder chosen for the shared list. Nothing until one is remembered. */
 let folder: FileSystemDirectoryHandle | null = null;
@@ -84,10 +91,34 @@ export function setSharedAdopted(handler: (podcastsChanged: boolean) => Promise<
   adopted = handler;
 }
 
-/** Folder reads and writes wait until the list in this browser has been loaded. OneDrive waits with them. */
+/** The cloud that keeps the list, or nothing when the folder or this browser does. */
+export function sharedCloudKind(): "dropbox" | "onedrive" | "" {
+  const prefer = localStorage.getItem(cloudKey);
+  const dropbox = dropboxChosen();
+  const drive = oneDriveChosen();
+  if (prefer === "dropbox" && dropbox) {
+    return "dropbox";
+  }
+  if (prefer === "onedrive" && drive) {
+    return "onedrive";
+  }
+  if (drive && !dropbox) {
+    return "onedrive";
+  }
+  if (dropbox && !drive) {
+    return "dropbox";
+  }
+  if (drive) {
+    return "onedrive";
+  }
+  return "";
+}
+
+/** Folder reads and writes wait until the list in this browser has been loaded. The clouds wait with them. */
 export function sharedFolderFollowsLibrary(): void {
   followLibrary = true;
   oneDriveFollowsLibrary();
+  dropboxFollowsLibrary();
 }
 
 /** Run one folder task after the one already running. */
@@ -201,12 +232,17 @@ async function permitted(): Promise<boolean> {
 }
 
 /** The shared file, or nothing when the folder does not have it yet. */
-async function readSharedFile(): Promise<{ text: string; modified: number } | null> {
+function readSharedFile(): Promise<{ text: string; modified: number } | null> {
+  return readNamedFile(sharedName);
+}
+
+/** One file in the folder, or nothing when it is not there yet. */
+async function readNamedFile(name: string): Promise<{ text: string; modified: number } | null> {
   if (!folder) {
     return null;
   }
   try {
-    const handle = await folder.getFileHandle(sharedName);
+    const handle = await folder.getFileHandle(name);
     const file = await handle.getFile();
     return { text: await file.text(), modified: file.lastModified };
   } catch (error) {
@@ -218,16 +254,37 @@ async function readSharedFile(): Promise<{ text: string; modified: number } | nu
 }
 
 /** Write the current list and return the file's own date. */
-async function writeSharedFile(): Promise<number> {
+function writeSharedFile(): Promise<number> {
+  return writeNamedFile(sharedName, libraryFileText());
+}
+
+/** Write one file in the folder and return its own date. */
+async function writeNamedFile(name: string, text: string): Promise<number> {
   if (!folder) {
     throw new Error("No shared folder is chosen.");
   }
-  const handle = await folder.getFileHandle(sharedName, { create: true }) as FolderFile;
+  const handle = await folder.getFileHandle(name, { create: true }) as FolderFile;
   const writable = await handle.createWritable();
-  await writable.write(libraryFileText());
+  await writable.write(text);
   await writable.close();
   const file = await handle.getFile();
   return file.lastModified;
+}
+
+/** Read or write the choices file. A user change is written even while sound is playing. */
+async function syncFolderConfig(forceWrite = false): Promise<void> {
+  if (libraryParked() || !(await permitted())) {
+    return;
+  }
+  if (!forceWrite && !followLibrary) {
+    return;
+  }
+  await reconcileSharedConfig(
+    () => readNamedFile(configFileName),
+    () => writeNamedFile(configFileName, configFileText()),
+    configSeenKey,
+    forceWrite,
+  );
 }
 
 /** Take a newer file into this player and remember its date. */
@@ -311,9 +368,13 @@ async function publishNow(): Promise<void> {
   }
 }
 
-/** Look at the shared file. OneDrive is the shared file while it is connected. */
+/** Look at the shared file. The connected cloud is the shared file, and the latest one wins. */
 export function syncSharedFolder(force = false): Promise<void> {
-  if (oneDriveChosen()) {
+  const cloud = sharedCloudKind();
+  if (cloud === "dropbox") {
+    return syncDropbox(force);
+  }
+  if (cloud === "onedrive") {
     return syncOneDrive(force);
   }
   return queue(async () => {
@@ -322,6 +383,33 @@ export function syncSharedFolder(force = false): Promise<void> {
     } catch (error) {
       log("debug", `The shared folder could not be read. ${failureReason(error)}`);
       log("information", "The shared folder could not be read.");
+    }
+    try {
+      await syncFolderConfig();
+    } catch (error) {
+      log("debug", `The shared choices could not be read. ${failureReason(error)}`);
+      log("information", "The shared choices could not be read.");
+    }
+  });
+}
+
+/** Write the choices file to the place that is keeping the list. */
+async function publishSharedConfig(): Promise<void> {
+  const cloud = sharedCloudKind();
+  if (cloud === "dropbox") {
+    await publishDropboxConfig();
+    return;
+  }
+  if (cloud === "onedrive") {
+    await publishOneDriveConfig();
+    return;
+  }
+  await queue(async () => {
+    try {
+      await syncFolderConfig(true);
+    } catch (error) {
+      log("debug", `The shared choices could not be updated. ${failureReason(error)}`);
+      log("information", "The shared choices could not be updated.");
     }
   });
 }
@@ -414,9 +502,13 @@ export function watchSharedFolder(): void {
 /** True after the user has been told that a folder write failed. The slow position save must not repeat it. */
 let publishNoted = false;
 
-/** Saves publish the list here. OneDrive is the shared file while it is connected. */
+/** Saves publish the list here. The connected cloud is the shared file, and the latest one wins. */
 async function publishSharedFolder(): Promise<string> {
-  if (oneDriveChosen()) {
+  const cloud = sharedCloudKind();
+  if (cloud === "dropbox") {
+    return publishDropbox();
+  }
+  if (cloud === "onedrive") {
     return publishOneDrive();
   }
   try {
@@ -435,3 +527,4 @@ async function publishSharedFolder(): Promise<string> {
 }
 
 setSharedPublish(publishSharedFolder);
+setSharedConfigPublish(publishSharedConfig);

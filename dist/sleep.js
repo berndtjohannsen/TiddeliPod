@@ -1,9 +1,9 @@
 /** Sleep timer. It fades playback out, then stops, after a chosen number of minutes. */
 import { drawChannels } from "./channels.js";
-import { note, setDisabled } from "./dom.js";
+import { note, paintMute, paintRange, setDisabled } from "./dom.js";
 import { icons } from "./icons.js";
 import { drawPodcasts, holdEpisode } from "./podcasts.js";
-import { castControl, castView, fading, player, readDeviceSettings, releaseFade, setFadeRelease, setFading, state } from "./session.js";
+import { castControl, castView, fading, isMuted, player, readDeviceSettings, releaseFade, setFadeRelease, setFading, setMuted, state } from "./session.js";
 import { syncTransport } from "./transport.js";
 /** The running sleep timer, and the moment the sound should be gone. */
 let sleepTimer = 0;
@@ -113,6 +113,9 @@ function soundingNow() {
 }
 /** Set what is heard now. The volume control keeps the level the user chose. */
 function hear(level) {
+    if (isMuted()) {
+        return;
+    }
     const next = Math.min(1, Math.max(0, level));
     player.setVolume(next);
     if (Math.abs(next - castLevel) < 0.02 && next !== 0) {
@@ -123,8 +126,16 @@ function hear(level) {
 }
 /** Put the chosen volume back. The fade must not become the saved volume. */
 function restoreVolume() {
+    setMuted(false);
     castLevel = -1;
-    hear(readDeviceSettings().volume);
+    const level = readDeviceSettings().volume;
+    const slider = document.querySelector("#volume");
+    if (slider) {
+        slider.value = String(level);
+        paintRange(slider);
+    }
+    paintMute(false);
+    hear(level);
 }
 /** Ease the sound down over the last minute. */
 function fadeTick() {

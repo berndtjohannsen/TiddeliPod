@@ -1,4 +1,4 @@
-/** The only place the app version is set. The header shows it as v.1.2.3. */
+/** The only place the app version is set. Settings shows it as v.1.2.3. */
 const versionUrl = "version.json";
 
 /** The version this browser last confirmed. It stays on this device. */
@@ -18,6 +18,7 @@ export async function checkVersion(): Promise<void> {
     return;
   }
   const seen = localStorage.getItem(seenKey);
+  runningVersion = version;
   if (seen === null || seen === version) {
     if (seen === null) {
       localStorage.setItem(seenKey, version);
@@ -46,10 +47,61 @@ export function confirmUpdate(): void {
   }
 }
 
+/** The version this page loaded with. A later published version reloads the page. */
+let runningVersion = "";
+
+/** True after a reload has been asked for. A second check must not ask again. */
+let reloading = false;
+
+/** This version was already reloaded once. The same one must not reload again. */
+const reloadKey = "tiddelipod-reload";
+
+/** Look again while the page is open, and reload when a new version is published and nothing is playing. */
+export function watchAppUpdate(sounding: () => boolean): void {
+  const run = (): void => {
+    void catchUp(sounding);
+  };
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") {
+      run();
+    }
+  });
+  window.setInterval(() => {
+    if (document.visibilityState === "visible") {
+      run();
+    }
+  }, 60000);
+}
+
+/** Reload onto a published version once sound has stopped. */
+export function catchUpAppUpdate(sounding: () => boolean): void {
+  void catchUp(sounding);
+}
+
+/** Reload when version.json is newer than the copy this page loaded. */
+async function catchUp(sounding: () => boolean): Promise<void> {
+  if (reloading || !runningVersion) {
+    return;
+  }
+  const version = await readVersion();
+  if (!version || version === runningVersion) {
+    return;
+  }
+  if (sounding()) {
+    return;
+  }
+  if (sessionStorage.getItem(reloadKey) === version) {
+    return;
+  }
+  reloading = true;
+  sessionStorage.setItem(reloadKey, version);
+  location.reload();
+}
+
 /** The version string from version.json, or nothing when the file cannot be read. */
 async function readVersion(): Promise<string> {
   try {
-    const response = await fetch(versionUrl, { cache: "no-store" });
+    const response = await fetch(`${versionUrl}?t=${Date.now()}`, { cache: "no-store" });
     if (!response.ok) {
       return "";
     }

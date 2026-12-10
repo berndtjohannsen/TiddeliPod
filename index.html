@@ -11,6 +11,48 @@
   <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=6">
   <link rel="manifest" href="site.webmanifest">
   <meta name="theme-color" content="#0d111d">
+  <!-- A saved dark theme is applied before the first paint. -->
+  <script>
+    try {
+      var savedTheme = JSON.parse(localStorage.getItem("tiddelipod-settings") || "null");
+      if (savedTheme && savedTheme.dark === true) {
+        document.documentElement.classList.add("dark");
+      }
+    } catch (error) {
+      /* A bad stored value leaves the light theme. */
+    }
+  </script>
+  <!-- The browser page, the installed app, and the pop-out load the files for the current version. -->
+  <script>
+    if ("serviceWorker" in navigator) {
+      var reloadKey = "tiddelipod-sw-reload";
+      if (sessionStorage.getItem(reloadKey) === "1") {
+        window.setTimeout(function () {
+          sessionStorage.removeItem(reloadKey);
+        }, 4000);
+      }
+      navigator.serviceWorker.addEventListener("controllerchange", function () {
+        var reload = function () {
+          if (sessionStorage.getItem(reloadKey) === "1") {
+            return;
+          }
+          sessionStorage.setItem(reloadKey, "1");
+          location.reload();
+        };
+        var audio = document.querySelector("audio");
+        if (audio && !audio.paused) {
+          audio.addEventListener("pause", reload, { once: true });
+          return;
+        }
+        reload();
+      });
+      try {
+        navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).catch(function () {});
+      } catch (error) {
+        /* A browser without this option still runs the page. */
+      }
+    }
+  </script>
   <link rel="stylesheet" href="styles.css">
   <!-- Google's Cast sender. The button stays hidden until this browser can use it. -->
   <script>
@@ -29,14 +71,13 @@
     <!-- The header and the player stay put. The lists scroll beneath them. -->
     <div class="screen">
     <header class="top">
-      <!-- The same headphone mark as the tab, then the name and a small version. -->
+      <!-- The same headphone mark as the tab, then the name. -->
       <div class="brand">
         <!-- The mark returns to the player and the lists. -->
         <button id="home" class="brand-mark" type="button" aria-label="Main screen">
           <img src="favicon-64x64.png?v=6" alt="" width="28" height="28">
         </button>
         <h1>TiddeliPod</h1>
-        <span class="version"></span>
       </div>
       <div class="top-actions">
         <button id="add" type="button" aria-label="Add a podcast or channel"></button>
@@ -77,21 +118,25 @@
           <button id="forward" type="button" aria-label="Forward 10 seconds"></button>
         </div>
         <div class="mix">
-          <label class="volume">
-            <span class="slider-name">Volume</span>
-            <svg class="speaker" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16.5 9a4 4 0 0 1 0 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-            <input id="volume" type="range" min="0" max="1" step="0.05" value="1">
+          <div class="volume">
+            <!-- Pressing the speaker silences the chosen volume. Pressing again brings it back. -->
+            <button id="mute" type="button" aria-label="Mute" aria-pressed="false">
+              <svg class="speaker speaker-on" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16.5 9a4 4 0 0 1 0 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+              <svg class="speaker speaker-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 9.5l5 5M21 9.5l-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+            </button>
+            <input id="volume" type="range" min="0" max="1" step="0.05" value="0.5" aria-label="Volume">
             <!-- Shown in place of the slider while sleep is fading, where the hand goes. -->
             <span id="volumeFade" class="volume-fade" hidden>Fading out</span>
-          </label>
+          </div>
+          <!-- The name is for the screen reader. The pill shows the rate. -->
           <label class="speed">
-            <span class="speed-name">Speed</span>
+            <span class="slider-name">Speed</span>
             <select id="speed">
-              <option value="0.75">0.75</option>
-              <option value="1" selected>1</option>
-              <option value="1.25">1.25</option>
-              <option value="1.5">1.5</option>
-              <option value="2">2</option>
+              <option value="0.75">0.75×</option>
+              <option value="1" selected>1×</option>
+              <option value="1.25">1.25×</option>
+              <option value="1.5">1.5×</option>
+              <option value="2">2×</option>
             </select>
           </label>
         </div>
@@ -108,14 +153,20 @@
 
     <div class="lists">
     <section class="list-section" aria-label="Channels">
-      <h2>Channels</h2>
+      <h2>
+        <span>Channels</span>
+        <button id="reorderChannels" class="reorder" type="button" aria-pressed="false" hidden>Reorder</button>
+      </h2>
       <div id="channels"></div>
     </section>
 
     <section class="list-section" aria-label="Podcasts">
       <h2>
         <span>Podcasts</span>
-        <button id="refreshAll" type="button" aria-label="Refresh all podcasts"></button>
+        <span class="heading-actions">
+          <button id="refreshAll" type="button" aria-label="Refresh all podcasts"></button>
+          <button id="reorderPodcasts" class="reorder" type="button" aria-pressed="false" hidden>Reorder</button>
+        </span>
       </h2>
       <div id="podcasts"></div>
     </section>
@@ -188,20 +239,29 @@
       <div class="add-bar">
         <button id="settingsBack" type="button" aria-label="Back"></button>
         <h2>Settings</h2>
+        <!-- The app version. It is read from version.json. -->
+        <p class="version"></p>
       </div>
+      <!-- Dark or light. This choice stays on this device. -->
+      <h3 class="settings-name">Appearance</h3>
+      <label class="setting">
+        <input id="darkTheme" type="checkbox">
+        Dark theme
+      </label>
+      <p class="log-hint">The player uses a dark background. This choice stays on this device.</p>
       <!-- Playback choices. More of them can sit in this group. -->
       <h3 class="settings-name">Playback</h3>
       <label class="setting">
         <input id="continueNext" type="checkbox">
         Continue with the next episode
       </label>
-      <p class="log-hint">When an episode ends, the following one in that podcast starts. Otherwise playback stops.</p>
-      <!-- Where a blocked feed is read. Empty until an address is saved. -->
+      <p class="log-hint">When an episode ends, the following one in that podcast starts. Otherwise playback stops. This choice is kept with the shared list.</p>
+      <!-- A replacement for the proxy shipped with this copy. Empty uses that address. -->
       <h3 class="settings-name">Feeds</h3>
       <label class="field">Feed proxy
         <input id="feedProxy" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://">
       </label>
-      <p class="log-hint">Leave this empty to read each feed directly. When the browser blocks a feed, the player adds the feed address to the end of this address and asks there.</p>
+      <p class="log-hint">When the browser blocks a feed, the player uses the proxy shipped with this copy. Paste another address here to replace it. Clear the field to use the shipped proxy again. A replacement is kept with the shared list.</p>
       <!-- A folder for the shared list. Hidden where a folder cannot be chosen. -->
       <div id="sharedFolderGroup">
         <h3 class="settings-name">Shared folder</h3>
@@ -222,13 +282,32 @@
         </div>
         <p class="log-hint">The list, positions, and played marks are kept in your OneDrive, in Apps/TiddeliPod/tiddelipod.json. A phone and another browser can use the same file.</p>
       </div>
-      <h3 class="settings-name">Log</h3>
+      <!-- Dropbox keeps the same list. The app key belongs to the person using this player. -->
+      <div id="dropboxGroup">
+        <h3 class="settings-name">Dropbox</h3>
+        <label class="field">App key
+          <input id="dropboxAppKey" type="text" autocomplete="off" spellcheck="false" placeholder="From your Dropbox app">
+        </label>
+        <p id="dropboxStatus" class="shared-folder">Enter your Dropbox app key.</p>
+        <div class="kind">
+          <button id="connectDropbox" type="button">Connect Dropbox</button>
+          <button id="disconnectDropbox" type="button" hidden>Disconnect</button>
+        </div>
+        <p class="log-hint">Paste the app key from your own Dropbox app. The list is kept in that app's folder, in tiddelipod.json. This page's address must be registered on that app. No secret is used.</p>
+      </div>
+      <h3 class="settings-name log-name">
+        <span>Log</span>
+        <button id="logCopy" type="button" aria-label="Copy the log"></button>
+      </h3>
       <div class="kind" role="group" aria-label="Log detail">
         <button id="logInformation" type="button" aria-pressed="true">Information</button>
         <button id="logDebug" type="button" aria-pressed="false">Debug</button>
       </div>
       <p class="log-hint">Information is always kept. Debug adds detail until the next start, then the log returns to information.</p>
-      <ol id="logLines" class="log-lines"></ol>
+      <!-- The lines scroll here. The settings page itself stays where the user left it. -->
+      <div id="logScroll" class="log-scroll">
+        <ol id="logLines" class="log-lines"></ol>
+      </div>
     </section>
     </div>
 

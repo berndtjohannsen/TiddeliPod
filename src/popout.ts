@@ -156,7 +156,7 @@ export async function resumePopout(): Promise<void> {
     return;
   }
   state.positions.set(handoff.url, handoff.seconds);
-  await onEpisode({ title: handoff.title, audioUrl: handoff.url, published: "" });
+  await onEpisode({ title: handoff.title, audioUrl: handoff.url, published: "", duration: 0 });
 }
 
 /** Show the control on Windows. The popped-out window itself does not show it. */

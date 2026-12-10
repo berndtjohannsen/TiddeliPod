@@ -10,6 +10,8 @@ export interface Episode {
   title: string;
   audioUrl: string;
   published: string;
+  /** Length in seconds. Zero when the feed does not say. */
+  duration: number;
 }
 
 /** A podcast after a fetch attempt. */

@@ -30,6 +30,11 @@ export function clock(seconds) {
     const minSec = `${minutes}:${secs.toString().padStart(2, "0")}`;
     return hours > 0 ? `${hours}:${minutes.toString().padStart(2, "0")}:${secs.toString().padStart(2, "0")}` : minSec;
 }
+/** Played time and, when the feed gives one, the episode length. 1:03/30:00. */
+export function playedOf(at, total) {
+    const played = clock(at);
+    return total > 0 ? `${played}/${clock(total)}` : played;
+}
 /** A publication date, or nothing if the feed date cannot be read. */
 export function published(value) {
     const date = new Date(value);

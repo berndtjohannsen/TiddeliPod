@@ -1,6 +1,6 @@
 import { clock } from "./format.js";
 import { icons, skipIcon } from "./icons.js";
-import { iconButton, paint, setDisabled } from "./dom.js";
+import { iconButton, paint, paintRange, setDisabled } from "./dom.js";
 import { castView, fading, jumpSeconds, player, state } from "./session.js";
 /** True when the current sound is a live channel. */
 function liveOn() {
@@ -41,6 +41,9 @@ export function syncTransport() {
     const slider = document.querySelector("#position");
     if (slider && !state.seeking && duration > 0 && !live) {
         slider.value = String((currentTime / duration) * 1000);
+    }
+    if (slider) {
+        paintRange(slider);
     }
 }
 /** The one transport button shows play or pause. */

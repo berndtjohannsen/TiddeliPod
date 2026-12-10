@@ -1,10 +1,62 @@
+/* Light is the default. html.dark replaces the colors. */
+:root {
+  color-scheme: light;
+  --page: #d0d0d0;
+  --canvas: #e8eaee;
+  --card: #fff;
+  --ink: #1a1a1a;
+  --muted: #5c5c5c;
+  --faint: #8a8a8a;
+  --line: #ececec;
+  --edge: #e4e4e4;
+  --chip: #f0f0f0;
+  --press: #ececec;
+  --on: #1a1a1a;
+  --on-ink: #fff;
+  --accent: #2c61fd;
+  --on-accent: #fff;
+  --track: #e4e4e4;
+  --track-off: #d5d5d5;
+  --thumb-off: #c8c8c8;
+  --scroll: #c4c4c4;
+  --danger: #9b2c2c;
+  --overlay: rgba(0, 0, 0, 0.35);
+  --shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+  --pop-shadow: 0 16px 40px rgba(0, 0, 0, 0.35);
+  --frame: #1c1c1c;
+}
+
+html.dark {
+  color-scheme: dark;
+  --page: #0c0e12;
+  --canvas: #14171d;
+  --card: #22262f;
+  --ink: #f3f4f6;
+  --muted: #b7bec8;
+  --faint: #8d95a3;
+  --line: #343a46;
+  --edge: #3d4452;
+  --chip: #2c323d;
+  --press: #353c4a;
+  --on: #f3f4f6;
+  --on-ink: #14171d;
+  --track: #3d4452;
+  --track-off: #2a303a;
+  --thumb-off: #7b8494;
+  --scroll: #5c6573;
+  --danger: #f0a3a3;
+  --overlay: rgba(0, 0, 0, 0.6);
+  --shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  --pop-shadow: 0 16px 40px rgba(0, 0, 0, 0.55);
+}
+
 /* The page around the phone. */
 body {
   margin: 0;
   min-height: 100vh;
   min-height: 100dvh;
-  background: #d0d0d0;
-  color: #1a1a1a;
+  background: var(--page);
+  color: var(--ink);
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   font-size: 16px;
   line-height: 1.4;
@@ -32,7 +84,7 @@ body {
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  background: #fafafa;
+  background: var(--canvas);
   box-sizing: border-box;
   padding-bottom: env(safe-area-inset-bottom);
 }
@@ -41,21 +93,31 @@ body {
   display: none;
 }
 
-/* Fills the phone. The player stays; the lists scroll. */
+/* Fills the phone. The player stays; the lists scroll. The gray shows between the cards. */
 .screen {
   flex: 1;
   min-height: 0;
   display: flex;
   flex-direction: column;
   overflow: hidden;
+  background: var(--canvas);
 }
 
 .lists {
   flex: 1;
   min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
   overflow: auto;
+  padding: 8px 10px 12px;
   scrollbar-width: thin;
-  scrollbar-color: #c4c4c4 transparent;
+  scrollbar-color: var(--scroll) transparent;
+}
+
+/* A flex list would stay visible. Hidden must win while settings or add is open. */
+.lists[hidden] {
+  display: none;
 }
 
 .lists::-webkit-scrollbar {
@@ -63,8 +125,8 @@ body {
 }
 
 .lists::-webkit-scrollbar-thumb {
-  background: #c4c4c4;
-  border: 2px solid #fafafa;
+  background: var(--scroll);
+  border: 2px solid var(--canvas);
   border-radius: 8px;
 }
 
@@ -74,6 +136,7 @@ body {
   min-height: 0;
   overflow: auto;
   padding: 8px 12px 16px;
+  background: var(--canvas);
 }
 
 .add-screen[hidden] {
@@ -105,7 +168,7 @@ body {
   margin: 4px 0 8px;
   font-size: 0.85rem;
   font-weight: 600;
-  color: #5c5c5c;
+  color: var(--muted);
 }
 
 /* One saved choice. The control is large enough to tap. */
@@ -117,7 +180,7 @@ body {
   margin: 0 0 8px;
   font-size: 1rem;
   font-weight: 600;
-  color: #1a1a1a;
+  color: var(--ink);
 }
 
 .setting input {
@@ -132,7 +195,7 @@ body {
   margin: 0 0 12px;
   font-size: 1rem;
   font-weight: 600;
-  color: #1a1a1a;
+  color: var(--ink);
 }
 
 /* Hidden with the rest of the group where a folder cannot be chosen. */
@@ -140,34 +203,82 @@ body {
 #chooseFolder[hidden],
 #forgetFolder[hidden],
 #connectOneDrive[hidden],
-#disconnectOneDrive[hidden] {
+#disconnectOneDrive[hidden],
+#connectDropbox[hidden],
+#disconnectDropbox[hidden] {
   display: none;
 }
 
 /* The settings log. Information lines are always shown. Debug lines appear only while debug is on. */
 .log-hint {
   margin: 0 0 12px;
-  color: #5c5c5c;
+  color: var(--muted);
   font-size: 0.85rem;
+}
+
+/* The copy control sits on the log heading. */
+.log-name {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+#logCopy {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  min-width: 44px;
+  height: 44px;
+  padding: 0;
+}
+
+#logCopy svg {
+  width: 22px;
+  height: 22px;
+}
+
+/* The lines scroll here, so a long log does not move the settings page. */
+.log-scroll {
+  max-height: 200px;
+  overflow: auto;
+  margin: 0 0 8px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+  scrollbar-width: thin;
+  scrollbar-color: var(--scroll) transparent;
+}
+
+.log-scroll::-webkit-scrollbar {
+  width: 8px;
+}
+
+.log-scroll::-webkit-scrollbar-thumb {
+  background: var(--scroll);
+  border: 2px solid var(--card);
+  border-radius: 8px;
 }
 
 .log-lines {
   list-style: none;
   margin: 0;
-  padding: 0;
+  padding: 4px 10px;
 }
 
+/* Small type. The log is for debugging, and a short line stays on one row. */
 .log-lines li {
-  padding: 6px 0;
-  border-bottom: 1px solid #ececec;
-  font-size: 0.9rem;
+  padding: 2px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 0.75rem;
+  line-height: 1.35;
   overflow-wrap: anywhere;
 }
 
 .log-lines time {
-  display: block;
-  color: #5c5c5c;
-  font-size: 0.75rem;
+  margin-right: 6px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
 }
 
 .kind {
@@ -180,15 +291,15 @@ body {
   flex: 1;
   min-width: 0;
   padding: 8px 4px;
-  background: #f0f0f0;
+  background: var(--chip);
   font: inherit;
   font-weight: 600;
   white-space: nowrap;
 }
 
 .kind button[aria-pressed="true"] {
-  background: #1a1a1a;
-  color: #fff;
+  background: var(--on);
+  color: var(--on-ink);
 }
 
 .field {
@@ -197,19 +308,23 @@ body {
   gap: 4px;
   margin: 0 0 12px;
   font-size: 0.85rem;
-  color: #5c5c5c;
+  color: var(--muted);
 }
 
 .field input {
   font: inherit;
   font-size: 1rem;
-  color: #1a1a1a;
+  color: var(--ink);
   min-height: 44px;
   padding: 8px 12px;
-  border: 1px solid #e4e4e4;
+  border: 1px solid var(--edge);
   border-radius: 12px;
-  background: #fff;
+  background: var(--card);
   box-sizing: border-box;
+}
+
+.field input::placeholder {
+  color: var(--faint);
 }
 
 .field[hidden] {
@@ -233,7 +348,7 @@ body {
   min-height: 44px;
   padding: 8px 0;
   border: 0;
-  border-bottom: 1px solid #ececec;
+  border-bottom: 1px solid var(--line);
   border-radius: 0;
   background: transparent;
   text-align: left;
@@ -248,7 +363,7 @@ body {
   display: block;
   width: 100%;
   overflow: hidden;
-  color: #5c5c5c;
+  color: var(--muted);
   font-size: 0.85rem;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -267,12 +382,12 @@ body {
   margin: 0 0 4px;
   font-size: 0.85rem;
   font-weight: 600;
-  color: #5c5c5c;
+  color: var(--muted);
 }
 
 .subscribed-empty {
   margin: 8px 0;
-  color: #5c5c5c;
+  color: var(--muted);
   font-size: 0.9rem;
 }
 
@@ -282,7 +397,7 @@ body {
   gap: 4px;
   min-height: 44px;
   padding: 6px 0;
-  border-bottom: 1px solid #ececec;
+  border-bottom: 1px solid var(--line);
 }
 
 .subscribed-row .catalog-text {
@@ -297,7 +412,7 @@ body {
 .subscribed-row .detail {
   display: block;
   overflow: hidden;
-  color: #5c5c5c;
+  color: var(--muted);
   font-size: 0.85rem;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -306,7 +421,7 @@ body {
 /* The feed description. A long one is shortened until more is used. */
 .subscribed-about {
   margin: 4px 0 0;
-  color: #5c5c5c;
+  color: var(--muted);
   font-size: 0.85rem;
   line-height: 1.35;
   white-space: pre-wrap;
@@ -343,8 +458,8 @@ body {
 #configDownload {
   width: 100%;
   margin-top: 4px;
-  background: #1a1a1a;
-  color: #fff;
+  background: var(--on);
+  color: var(--on-ink);
   font: inherit;
   font-weight: 600;
 }
@@ -369,25 +484,25 @@ body {
   overflow-x: auto;
   margin: 0 0 4px;
   padding: 4px 0;
-  background: #fafafa;
+  background: var(--canvas);
 }
 
 .station-bar button {
   flex: 0 0 auto;
-  background: #f0f0f0;
+  background: var(--chip);
   font: inherit;
   font-weight: 600;
   white-space: nowrap;
 }
 
 .station-bar button[aria-pressed="true"] {
-  background: #1a1a1a;
-  color: #fff;
+  background: var(--on);
+  color: var(--on-ink);
 }
 
 .station-about {
   margin: 0 0 8px;
-  color: #5c5c5c;
+  color: var(--muted);
   font-size: 0.85rem;
 }
 
@@ -398,7 +513,7 @@ body {
   margin: 0 0 4px;
   padding: 4px 0;
   background: transparent;
-  color: #5c5c5c;
+  color: var(--muted);
   font: inherit;
   font-weight: 600;
   text-align: left;
@@ -406,7 +521,7 @@ body {
 
 #otherStream[aria-expanded="true"] {
   background: transparent;
-  color: #1a1a1a;
+  color: var(--ink);
 }
 
 /* One channel. The check adds it, and clearing the check removes it. */
@@ -418,7 +533,7 @@ body {
   width: 100%;
   min-height: 44px;
   padding: 6px 0;
-  border-bottom: 1px solid #ececec;
+  border-bottom: 1px solid var(--line);
   cursor: pointer;
 }
 
@@ -435,7 +550,7 @@ body {
 .catalog-row .detail {
   display: block;
   overflow: hidden;
-  color: #5c5c5c;
+  color: var(--muted);
   font-size: 0.85rem;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -447,7 +562,7 @@ body {
   height: 22px;
   margin: 0;
   flex: 0 0 auto;
-  accent-color: #1a1a1a;
+  accent-color: var(--ink);
 }
 
 /* The list tab. Hidden unless that tab is selected. */
@@ -469,7 +584,7 @@ body {
   min-height: 44px;
   margin: 12px 0;
   border-radius: 12px;
-  background: #f0f0f0;
+  background: var(--chip);
   font-weight: 600;
   cursor: pointer;
 }
@@ -494,15 +609,15 @@ body {
     display: flex;
     flex-direction: column;
     overflow: hidden;
-    border: 6px solid #1c1c1c;
+    border: 6px solid var(--frame);
     border-radius: 40px;
-    background: #1c1c1c;
+    background: var(--frame);
     box-shadow: 0 18px 48px rgba(0, 0, 0, 0.28);
   }
 
   /* Inner radius matches the frame, so the list scrollbar cannot cut the corner. */
   .screen {
-    background: #fafafa;
+    background: var(--canvas);
     border-radius: 34px;
     clip-path: inset(0 round 34px);
   }
@@ -512,7 +627,7 @@ body {
   }
 }
 
-/* Header with the mark, the name, the version, and the icon buttons. */
+/* Header with the mark, the name, and the icon buttons. It sits on the same gray as the gaps. */
 .top {
   position: relative;
   z-index: 1;
@@ -523,7 +638,7 @@ body {
   gap: 8px;
   padding: 12px 12px 8px;
   padding-top: calc(12px + env(safe-area-inset-top));
-  border-bottom: 1px solid #e4e4e4;
+  background: var(--canvas);
 }
 
 .brand {
@@ -556,8 +671,10 @@ button.brand-mark img {
   font-size: 1.15rem;
 }
 
+/* The app version, at the top of settings, on the right of the title. */
 .version {
-  color: #8a8a8a;
+  margin: 0 8px 0 auto;
+  color: var(--faint);
   font-size: 0.75rem;
 }
 
@@ -577,10 +694,10 @@ button.brand-mark img {
   flex-direction: column;
   min-width: 148px;
   padding: 4px;
-  background: #fff;
-  border: 1px solid #e4e4e4;
+  background: var(--card);
+  border: 1px solid var(--edge);
   border-radius: 12px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+  box-shadow: var(--shadow);
 }
 
 .sleep-menu[hidden] {
@@ -605,7 +722,7 @@ button.brand-mark img {
 #sleep[aria-pressed="true"] {
   width: auto;
   padding-right: 10px;
-  background: #ececec;
+  background: var(--press);
 }
 
 /* Replaces the slider during the fade. This is the control a sleepy hand reaches for. */
@@ -615,7 +732,7 @@ button.brand-mark img {
   font-size: 1rem;
   font-weight: 700;
   line-height: 1.2;
-  color: #1a1a1a;
+  color: var(--ink);
   white-space: nowrap;
 }
 
@@ -624,8 +741,8 @@ button.brand-mark img {
   display: none;
 }
 
-/* An SVG ignores the hidden mark, so the icon is removed with the slider. */
-.volume.fading .speaker {
+/* An SVG ignores the hidden mark, so the mute button is removed with the slider. */
+.volume.fading #mute {
   display: none;
 }
 
@@ -640,15 +757,17 @@ button.brand-mark img {
 /* A short message for actions that are not in this step. */
 .note {
   margin: 8px 12px 0;
-  color: #5c5c5c;
+  color: var(--muted);
   font-size: 0.9rem;
 }
 
-/* Player block. */
+/* The player is its own rounded card. Channels and podcasts are the cards below it. */
 .now {
   flex: 0 0 auto;
+  margin: 4px 10px 0;
   padding: 12px;
-  border-bottom: 1px solid #e4e4e4;
+  background: var(--card);
+  border-radius: 16px;
 }
 
 .now-head {
@@ -694,7 +813,7 @@ button.brand-mark img {
 .speaker-menu button[aria-pressed="true"],
 #bluetooth[aria-pressed="true"],
 #chromecast[aria-pressed="true"] {
-  background: #ececec;
+  background: var(--press);
 }
 
 /* In the page so Chromecast can use it. It is not a visible control. */
@@ -706,12 +825,9 @@ button.brand-mark img {
   pointer-events: none;
 }
 
-/* The play controls sit in one rounded card. */
+/* The controls stay in the player card. This only keeps their inset. */
 .player-box {
-  padding: 4px 6px 8px;
-  background: #fff;
-  border: 1px solid #e4e4e4;
-  border-radius: 16px;
+  padding: 4px 2px 0;
 }
 
 /* Play buttons on the left. Volume and speed share that row. */
@@ -719,7 +835,7 @@ button.brand-mark img {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding-top: 12px;
+  padding-top: 6px;
 }
 
 .transport {
@@ -736,24 +852,90 @@ button.brand-mark img {
   height: 30px;
 }
 
-/* Lists. */
-.list-section {
-  padding: 8px 12px 16px;
+/* The play control is the primary action. The blue is the headphone blue from the mark. */
+#play {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  min-width: 48px;
+  margin: 0 4px;
+  padding: 0;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--on-accent);
 }
 
-/* A bar, so Channels and Podcasts read as section headers. */
+/* The other controls fade when they cannot be used. This one stays solid, so the mark stays white. */
+#play:disabled {
+  opacity: 1;
+}
+
+#play svg {
+  width: 34px;
+  height: 34px;
+}
+
+/* Channels and podcasts are each one rounded card. */
+.list-section {
+  padding: 4px 12px 8px;
+  background: var(--card);
+  border-radius: 16px;
+}
+
+/* Reorder sits with the heading. Done is the same control while the rows can move. */
+.heading-actions {
+  display: flex;
+  align-items: center;
+  gap: 0;
+}
+
+.reorder {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 76px;
+  min-width: 76px;
+  padding: 0 10px;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  background: var(--chip);
+  color: var(--ink);
+}
+
+.reorder[hidden] {
+  display: none;
+}
+
+.reorder[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+/* Up and down replace the usual row controls while a list is being arranged. */
+.nudge {
+  width: 44px;
+  min-width: 44px;
+  padding: 0;
+  font-size: 1.15rem;
+  line-height: 1;
+  color: var(--ink);
+}
+
+/* The heading sits inside the card, with the refresh control on the podcast card. */
 .list-section h2 {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin: 4px -12px 8px;
-  padding: 0 4px 0 12px;
+  margin: 0;
+  padding: 8px 0;
   min-height: 44px;
   font-size: 1rem;
   font-weight: 600;
-  color: #1a1a1a;
-  background: #f0f0f0;
-  border-bottom: 1px solid #e4e4e4;
+  color: var(--ink);
 }
 
 /* Tap targets. */
@@ -815,7 +997,7 @@ button svg {
 body.popped {
   display: block;
   min-height: 100dvh;
-  background: #fafafa;
+  background: var(--canvas);
 }
 
 body.popped .phone {
@@ -828,7 +1010,7 @@ body.popped .phone {
   border: 0;
   border-radius: 0;
   box-shadow: none;
-  background: #fafafa;
+  background: var(--canvas);
 }
 
 body.popped .screen {
@@ -838,7 +1020,7 @@ body.popped .screen {
 
 /* A quiet line between channels, and between podcasts. */
 .entry {
-  border-bottom: 1px solid #ececec;
+  border-bottom: 1px solid var(--line);
 }
 
 .entry:last-child {
@@ -874,8 +1056,12 @@ body.popped .screen {
 .detail,
 .episode-meta,
 .feed-error {
-  color: #5c5c5c;
+  color: var(--muted);
   font-size: 0.85rem;
+}
+
+.episode-meta {
+  font-variant-numeric: tabular-nums;
 }
 
 .feed-error {
@@ -904,7 +1090,7 @@ body.popped .screen {
   flex: 0 0 auto;
   width: 18px;
   height: 18px;
-  color: #8a8a8a;
+  color: var(--faint);
   transition: transform 0.15s ease;
 }
 
@@ -923,7 +1109,16 @@ body.popped .screen {
   overflow: auto;
   margin: 0 0 8px;
   scrollbar-width: thin;
-  scrollbar-color: #c4c4c4 transparent;
+  scrollbar-color: var(--scroll) transparent;
+}
+
+/* The same quiet line used between podcasts. The last episode has none. */
+.episode {
+  border-bottom: 1px solid var(--line);
+}
+
+.episode:last-child {
+  border-bottom: 0;
 }
 
 .episodes::-webkit-scrollbar {
@@ -931,8 +1126,8 @@ body.popped .screen {
 }
 
 .episodes::-webkit-scrollbar-thumb {
-  background: #c4c4c4;
-  border: 2px solid #fafafa;
+  background: var(--scroll);
+  border: 2px solid var(--card);
   border-radius: 8px;
 }
 
@@ -948,20 +1143,20 @@ body.popped .screen {
 
 /* The played mark is a check, quieter until the episode is marked. */
 .played-mark {
-  color: #8a8a8a;
+  color: var(--faint);
 }
 
 .episode.played .played-mark {
-  color: #1a1a1a;
+  color: var(--ink);
 }
 
 /* Download arrow. It changes to a check in the tray once the episode is stored. */
 .download {
-  color: #8a8a8a;
+  color: var(--faint);
 }
 
 .download.stored {
-  color: #1a1a1a;
+  color: var(--ink);
 }
 
 .timeline {
@@ -985,10 +1180,67 @@ body.popped .screen {
   overflow: hidden;
 }
 
+/* Volume and position share one track and one thumb. Blue is the part in use. */
 .slider input,
 .volume input {
+  -webkit-appearance: none;
+  appearance: none;
   width: 100%;
+  height: 16px;
   margin: 0;
+  background: transparent;
+  --fill: 0%;
+  --fill-color: var(--accent);
+  --track-color: var(--track);
+  --thumb-color: var(--accent);
+}
+
+.slider input:disabled,
+.volume input:disabled {
+  --fill-color: var(--track-off);
+  --thumb-color: var(--thumb-off);
+}
+
+.slider input::-webkit-slider-runnable-track,
+.volume input::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 999px;
+  background: linear-gradient(to right, var(--fill-color) var(--fill), var(--track-color) var(--fill));
+}
+
+.slider input::-webkit-slider-thumb,
+.volume input::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 14px;
+  height: 14px;
+  margin-top: -5px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--thumb-color);
+}
+
+.slider input::-moz-range-track,
+.volume input::-moz-range-track {
+  height: 4px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--track-color);
+}
+
+.slider input::-moz-range-progress,
+.volume input::-moz-range-progress {
+  height: 4px;
+  border-radius: 999px;
+  background: var(--fill-color);
+}
+
+.slider input::-moz-range-thumb,
+.volume input::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--thumb-color);
 }
 
 .mix {
@@ -997,7 +1249,7 @@ body.popped .screen {
   align-items: center;
   gap: 8px;
   min-width: 0;
-  color: #5c5c5c;
+  color: var(--muted);
 }
 
 .volume,
@@ -1017,29 +1269,77 @@ body.popped .screen {
   flex: 0 0 auto;
 }
 
+/* The speaker is the mute button. The hit area matches the other controls. */
+#mute {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  margin: 0;
+  padding: 0;
+  border-radius: 50%;
+  flex: 0 0 auto;
+}
+
+#mute[aria-pressed="true"] {
+  background: var(--chip);
+  color: var(--ink);
+}
+
+#mute .speaker-off {
+  display: none;
+}
+
+#mute[aria-pressed="true"] .speaker-on {
+  display: none;
+}
+
+#mute[aria-pressed="true"] .speaker-off {
+  display: block;
+}
+
 .speaker {
-  width: 20px;
-  height: 20px;
+  width: 24px;
+  height: 24px;
   flex: 0 0 auto;
   fill: currentColor;
 }
 
-.speed-name {
-  position: absolute;
-  left: 0;
-  bottom: calc(100% + 1px);
-  font-size: 0.7rem;
+/* A small pill on the row. The chevron is the only mark that it opens. */
+.speed select {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 28px;
+  margin: 0;
+  padding: 0 22px 0 10px;
+  border: 0;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
   line-height: 1;
+  color: var(--ink);
+  background-color: var(--chip);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M2 3.5 L5 6.5 L8 3.5' fill='none' stroke='%238a8a8a' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 7px center;
+  background-size: 10px 10px;
 }
 
-.speed select {
-  font: inherit;
-  font-size: 0.85rem;
-  padding: 2px 2px;
-  border: 1px solid #e4e4e4;
-  border-radius: 6px;
-  background: #fff;
-  color: inherit;
+.speed select:focus {
+  outline: none;
+}
+
+.speed select:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.speed select:disabled {
+  opacity: 0.4;
 }
 
 .times {
@@ -1047,7 +1347,7 @@ body.popped .screen {
   flex: 0 0 auto;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
-  color: #5c5c5c;
+  color: var(--muted);
   font-size: 0.85rem;
 }
 
@@ -1060,7 +1360,7 @@ body.popped .screen {
   align-items: center;
   justify-content: center;
   padding: 24px;
-  background: rgba(0, 0, 0, 0.35);
+  background: var(--overlay);
 }
 
 .confirm[hidden] {
@@ -1070,9 +1370,9 @@ body.popped .screen {
 .confirm-card {
   width: 100%;
   padding: 16px;
-  background: #fff;
+  background: var(--card);
   border-radius: 16px;
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35);
+  box-shadow: var(--pop-shadow);
 }
 
 .confirm-card p {
@@ -1093,7 +1393,7 @@ body.popped .screen {
 }
 
 #confirmRemove {
-  color: #9b2c2c;
+  color: var(--danger);
 }
 
 /* Podcast description. The dim layer and the shadow mark it as a popup. */
@@ -1104,7 +1404,7 @@ body.popped .screen {
   display: flex;
   align-items: flex-end;
   padding: 12px;
-  background: rgba(0, 0, 0, 0.35);
+  background: var(--overlay);
 }
 
 .info[hidden] {
@@ -1117,9 +1417,9 @@ body.popped .screen {
   max-height: 70%;
   overflow: auto;
   padding: 12px;
-  background: #fff;
+  background: var(--card);
   border-radius: 16px;
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35);
+  box-shadow: var(--pop-shadow);
 }
 
 .info h3 {

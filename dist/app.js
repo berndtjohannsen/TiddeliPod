@@ -1,36 +1,49 @@
 /** Starts the phone and connects the player controls. Sleep, speakers, lists, popups, pop-out, and Chromecast live in their own files. */
 import { hideAdd, wireAdd } from "./add.js";
 import { wireChromecast } from "./cast.js";
-import { drawChannels } from "./channels.js";
+import { drawChannels, wireChannelReorder } from "./channels.js";
 import { closeConfirm, closeInfo, wireDialogs } from "./dialogs.js";
-import { iconButton, note } from "./dom.js";
+import { iconButton, note, paintMute, paintRange } from "./dom.js";
 import { clock } from "./format.js";
 import { icons } from "./icons.js";
 import { setSharedAdopted, sharedFolderFollowsLibrary, syncSharedFolder, watchSharedFolder } from "./folder.js";
+import { prepareDropbox, setDropboxAdopted } from "./dropbox.js";
 import { prepareOneDrive, setOneDriveAdopted } from "./onedrive.js";
 import { keepPosition, loadLibrary, notePosition, rememberPlayed, watchLibrary } from "./library.js";
 import { Player } from "./player.js";
-import { drawPodcasts, episodeAfter, holdEpisode, onEpisode, refreshAll } from "./podcasts.js";
+import { drawPodcasts, episodeAfter, holdEpisode, onEpisode, paintEpisodeProgress, refreshAll, wirePodcastReorder } from "./podcasts.js";
 import { hideSettings, wireSettings } from "./settings.js";
-import { askCast, castControl, castView, fading, jumpSeconds, player, readDeviceSettings, releaseFade, rememberSpeed, rememberVolume, setPlayer, state } from "./session.js";
+import { applyDarkTheme, askCast, audibleLevel, castControl, castView, fading, heardLevel, isMuted, jumpSeconds, noteAudible, player, readDefaultConfig, readDeviceSettings, readShippedProxy, releaseFade, rememberSpeed, rememberVolume, setMuted, setPlayer, state } from "./session.js";
 import { closeSleepMenu, wireSleep } from "./sleep.js";
 import { closeSpeakerMenu, wireSpeakers } from "./speakers.js";
 import { resumePopout, wirePopout } from "./popout.js";
 import { paintSkip, syncTransport } from "./transport.js";
-import { checkVersion, confirmUpdate } from "./version.js";
+import { catchUpAppUpdate, checkVersion, confirmUpdate, watchAppUpdate } from "./version.js";
 /** Put the saved volume and speed on the player and its controls. */
 function applyDeviceSettings() {
     const settings = readDeviceSettings();
-    player.setVolume(settings.volume);
+    noteAudible(settings.volume);
+    setMuted(settings.volume === 0);
+    player.setVolume(heardLevel());
     player.setSpeed(settings.speed);
+    applyDarkTheme(settings.dark);
     const volume = document.querySelector("#volume");
     if (volume) {
-        volume.value = String(settings.volume);
+        volume.value = String(heardLevel());
+        paintRange(volume);
     }
+    paintMute(isMuted());
     const speed = document.querySelector("#speed");
     if (speed) {
         speed.value = String(settings.speed);
     }
+}
+/** True while this player or Chromecast is actually sounding. A new version waits until it is quiet. */
+function soundingNow() {
+    if (castView.connected && castView.url !== "" && !castView.paused) {
+        return true;
+    }
+    return state.track.kind !== "none" && !player.paused;
 }
 /** Wire the transport and load the known feeds. */
 export async function start() {
@@ -43,6 +56,7 @@ export async function start() {
     audio.className = "cast-audio";
     document.body.append(audio);
     setPlayer(new Player(audio));
+    await readDefaultConfig();
     applyDeviceSettings();
     iconButton("refreshAll", icons.refresh);
     wireSleep(closeSpeakerMenu);
@@ -97,7 +111,7 @@ export async function start() {
             return;
         }
         if (state.track.kind === "episode") {
-            void onEpisode({ title: state.track.title, audioUrl: state.track.url, published: "" });
+            void onEpisode({ title: state.track.title, audioUrl: state.track.url, published: "", duration: 0 });
         }
         else if (state.track.kind === "live") {
             const title = state.track.title;
@@ -147,6 +161,9 @@ export async function start() {
     });
     position?.addEventListener("input", () => {
         const duration = castView.connected && castView.duration > 0 ? castView.duration : player.duration;
+        if (position) {
+            paintRange(position);
+        }
         if (duration > 0 && position) {
             const seconds = (Number(position.value) / 1000) * duration;
             const elapsed = document.querySelector("#elapsed");
@@ -169,9 +186,43 @@ export async function start() {
         }
         state.seeking = false;
     });
+    document.querySelector("#mute")?.addEventListener("click", () => {
+        const input = document.querySelector("#volume");
+        if (isMuted()) {
+            const level = audibleLevel();
+            setMuted(false);
+            if (input) {
+                input.value = String(level);
+                paintRange(input);
+            }
+            castControl()?.setVolume(level);
+            player.setVolume(level);
+            rememberVolume(level);
+            paintMute(false);
+            return;
+        }
+        noteAudible(readDeviceSettings().volume);
+        setMuted(true);
+        if (input) {
+            input.value = "0";
+            paintRange(input);
+        }
+        castControl()?.setVolume(0);
+        player.setVolume(0);
+        paintMute(true);
+    });
     document.querySelector("#volume")?.addEventListener("input", (event) => {
         const input = event.target;
         const level = Number(input.value);
+        paintRange(input);
+        if (level > 0) {
+            noteAudible(level);
+            setMuted(false);
+        }
+        else {
+            setMuted(true);
+        }
+        paintMute(isMuted());
         castControl()?.setVolume(level);
         player.setVolume(level);
         rememberVolume(level);
@@ -194,7 +245,11 @@ export async function start() {
         closeSpeakerMenu();
     });
     wireAdd();
+    wireChannelReorder();
+    wirePodcastReorder();
     await prepareOneDrive();
+    await prepareDropbox();
+    await readShippedProxy();
     wireSettings();
     wireSpeakers(closeSleepMenu);
     wireChromecast();
@@ -204,6 +259,7 @@ export async function start() {
             notePosition(state.track.url, player.currentTime);
         }
         syncTransport();
+        paintEpisodeProgress();
     });
     player.on("play", () => {
         syncTransport();
@@ -215,6 +271,7 @@ export async function start() {
         drawChannels();
         drawPodcasts();
         void syncSharedFolder();
+        catchUpAppUpdate(soundingNow);
     });
     player.on("ended", () => {
         if (state.track.kind === "episode") {
@@ -234,9 +291,11 @@ export async function start() {
             drawPodcasts();
         }
         syncTransport();
+        catchUpAppUpdate(soundingNow);
     });
     watchLibrary();
     watchSharedFolder();
+    watchAppUpdate(soundingNow);
     const onSharedList = async (podcastsChanged) => {
         const track = state.track;
         const quiet = player.paused || track.kind === "none";
@@ -267,6 +326,7 @@ export async function start() {
     };
     setSharedAdopted(onSharedList);
     setOneDriveAdopted(onSharedList);
+    setDropboxAdopted(onSharedList);
     try {
         await loadLibrary();
     }

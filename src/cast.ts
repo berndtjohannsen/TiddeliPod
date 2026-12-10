@@ -3,8 +3,8 @@ import { drawChannels } from "./channels.js";
 import { note } from "./dom.js";
 import { failureReason, log } from "./log.js";
 import { keepPosition, notePosition } from "./library.js";
-import { drawPodcasts } from "./podcasts.js";
-import { player, readDeviceSettings, setCastControl, setCastOffer, state, castView } from "./session.js";
+import { drawPodcasts, paintEpisodeProgress } from "./podcasts.js";
+import { heardLevel, player, readDeviceSettings, setCastControl, setCastOffer, state, castView } from "./session.js";
 import { syncTransport } from "./transport.js";
 
 /** The sender framework, narrowed to the calls this player uses. */
@@ -133,6 +133,7 @@ function mirrorRemote(): void {
     notePosition(state.track.url, castView.currentTime);
   }
   syncTransport();
+  paintEpisodeProgress();
   if (wasPaused !== castView.paused || wasUrl !== castView.url) {
     drawChannels();
     drawPodcasts();
@@ -217,7 +218,7 @@ function paintChromecast(): void {
 /** A device was chosen. Move sound that is already playing, otherwise wait for a choice. */
 function onConnected(): void {
   castView.connected = true;
-  const level = readDeviceSettings().volume;
+  const level = heardLevel();
   if (remotePlayer && remoteController) {
     remotePlayer.volumeLevel = level;
     try {
