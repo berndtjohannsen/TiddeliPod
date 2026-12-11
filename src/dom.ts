@@ -15,6 +15,16 @@ export function iconButton(id: string, icon: string): HTMLButtonElement {
   return button;
 }
 
+/** Show or clear one message line. An empty message hides it. */
+export function setLine(id: string, message: string): void {
+  const line = document.querySelector<HTMLElement>(id);
+  if (!line) {
+    return;
+  }
+  line.hidden = message === "";
+  line.textContent = message;
+}
+
 /** Show a one-line note. The same text is kept in the information log. */
 export function note(message: string): void {
   log("information", message);

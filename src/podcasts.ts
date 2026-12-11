@@ -2,7 +2,7 @@ import { drawChannels } from "./channels.js";
 import { failureReason, log } from "./log.js";
 import { askRemove, showInfo } from "./dialogs.js";
 import { focusMove, moveButtons, note, paint, paintReorder } from "./dom.js";
-import { aboutText, descriptionFragment, descriptionPreview, episodeSummary, emptyPodcast, hostOf, playedOf, published } from "./format.js";
+import { episodeSummary, emptyPodcast, hostOf, playedOf, published } from "./format.js";
 import { icons } from "./icons.js";
 import { syncSharedFolder } from "./folder.js";
 import { forgetFeed, keepPosition, moveFeed, rememberPlayed } from "./library.js";
@@ -238,7 +238,7 @@ function shiftPodcast(url: string, direction: -1 | 1): void {
 }
 
 /** Take a podcast off the list, including its saved positions and played marks. */
-function dropPodcast(url: string): void {
+export function dropPodcast(url: string): void {
   if (state.openPodcastUrl === url) {
     state.openPodcastUrl = "";
   }
@@ -247,40 +247,7 @@ function dropPodcast(url: string): void {
   drawPodcasts();
 }
 
-/** The show's description under its name. A long one starts short, and more opens the rest. */
-function appendAbout(text: HTMLElement, description: string): void {
-  const about = aboutText(description);
-  if (!about) {
-    return;
-  }
-  const blurb = document.createElement("p");
-  blurb.className = "subscribed-about";
-  const preview = descriptionPreview(about);
-  fillAbout(blurb, preview || description);
-  text.append(blurb);
-  if (!preview) {
-    return;
-  }
-  const more = document.createElement("button");
-  more.type = "button";
-  more.className = "text-more";
-  more.textContent = "more";
-  more.setAttribute("aria-expanded", "false");
-  more.addEventListener("click", () => {
-    const open = more.getAttribute("aria-expanded") === "true";
-    more.setAttribute("aria-expanded", open ? "false" : "true");
-    more.textContent = open ? "more" : "less";
-    fillAbout(blurb, open ? preview : description);
-  });
-  text.append(more);
-}
-
-/** Put a description into a row, with its addresses left as links. */
-function fillAbout(blurb: HTMLElement, value: string): void {
-  blurb.replaceChildren(descriptionFragment(value));
-}
-
-/** The Podcast tab lists the shows already subscribed. */
+/** The Podcast tab lists the shows already subscribed, in the same row as a search hit. */
 function drawSubscribed(): void {
   const list = document.querySelector("#subscribedList");
   if (!list) {
@@ -295,9 +262,9 @@ function drawSubscribed(): void {
     return;
   }
   for (const podcast of state.podcasts) {
-    const row = document.createElement("div");
-    row.className = "subscribed-row";
-    const text = document.createElement("div");
+    const row = document.createElement("label");
+    row.className = "catalog-row";
+    const text = document.createElement("span");
     text.className = "catalog-text";
     const name = document.createElement("span");
     name.className = "name";
@@ -306,28 +273,27 @@ function drawSubscribed(): void {
     detail.className = "detail";
     detail.textContent = podcast.error || episodeSummary(podcast) || podcast.url;
     text.append(name, detail);
-    appendAbout(text, podcast.description);
-
-    const refresh = document.createElement("button");
-    refresh.type = "button";
-    refresh.setAttribute("aria-label", `Refresh ${podcast.title}`);
-    paint(refresh, icons.refresh);
-    refresh.addEventListener("click", () => {
-      void refreshPodcast(podcast.url);
+    const info = document.createElement("button");
+    info.type = "button";
+    info.setAttribute("aria-label", `About ${podcast.title}`);
+    paint(info, icons.info);
+    info.addEventListener("click", (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      showInfo(podcast);
     });
-
-    const remove = document.createElement("button");
-    remove.type = "button";
-    remove.className = "remove";
-    remove.setAttribute("aria-label", `Remove ${podcast.title}`);
-    remove.textContent = "×";
-    remove.addEventListener("click", () => {
-      askRemove(podcast.title, () => {
-        dropPodcast(podcast.url);
-      });
+    const box = document.createElement("input");
+    box.type = "checkbox";
+    box.checked = true;
+    box.setAttribute("aria-label", podcast.title);
+    box.addEventListener("change", () => {
+      if (box.checked) {
+        return;
+      }
+      dropPodcast(podcast.url);
+      note(`Removed ${podcast.title}.`);
     });
-
-    row.append(text, refresh, remove);
+    row.append(text, info, box);
     list.append(row);
   }
 }

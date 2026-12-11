@@ -278,6 +278,7 @@ export function showSettings(): void {
     screen.hidden = false;
     screen.scrollTop = 0;
   }
+  setCreditsOpen(false);
   paintDark();
   paintContinue();
   paintFeedProxy();
@@ -285,6 +286,19 @@ export function showSettings(): void {
   paintOneDrive();
   paintDropbox();
   paintLog();
+}
+
+/** Open or close the credits list under its button. */
+function setCreditsOpen(open: boolean): void {
+  const button = document.querySelector("#creditsToggle");
+  const panel = document.querySelector<HTMLElement>("#creditsPanel");
+  if (button) {
+    button.setAttribute("aria-pressed", open ? "true" : "false");
+    button.setAttribute("aria-expanded", open ? "true" : "false");
+  }
+  if (panel) {
+    panel.hidden = !open;
+  }
 }
 
 /** Close settings. The player returns when the add screen is not open. */
@@ -333,6 +347,10 @@ export function wireSettings(): void {
   });
   document.querySelector("#settingsBack")?.addEventListener("click", () => {
     hideSettings();
+  });
+  document.querySelector("#creditsToggle")?.addEventListener("click", () => {
+    const open = document.querySelector("#creditsToggle")?.getAttribute("aria-pressed") === "true";
+    setCreditsOpen(!open);
   });
   document.querySelector("#chooseFolder")?.addEventListener("click", () => {
     void chooseFolder();

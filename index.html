@@ -199,6 +199,46 @@
         <label class="field" data-kind="podcast">Name or RSS address
           <input id="addRss" type="text" autocomplete="off" placeholder="Name or https://">
         </label>
+        <!-- Language is Apple's store. Topic is kept from the results. -->
+        <div class="search-filters field" data-kind="podcast">
+          <label class="field">Language
+            <select id="searchLanguage">
+              <option value="">Any</option>
+              <option value="us">English</option>
+              <option value="gb">English (UK)</option>
+              <option value="se">Swedish</option>
+              <option value="no">Norwegian</option>
+              <option value="dk">Danish</option>
+              <option value="fi">Finnish</option>
+              <option value="de">German</option>
+              <option value="fr">French</option>
+              <option value="es">Spanish</option>
+            </select>
+          </label>
+          <label class="field">Topic
+            <select id="searchTopic">
+              <option value="">Any</option>
+              <option value="1301">Arts</option>
+              <option value="1321">Business</option>
+              <option value="1303">Comedy</option>
+              <option value="1304">Education</option>
+              <option value="1483">Fiction</option>
+              <option value="1512">Health &amp; Fitness</option>
+              <option value="1487">History</option>
+              <option value="1305">Kids &amp; Family</option>
+              <option value="1310">Music</option>
+              <option value="1489">News</option>
+              <option value="1314">Religion &amp; Spirituality</option>
+              <option value="1533">Science</option>
+              <option value="1324">Society &amp; Culture</option>
+              <option value="1545">Sports</option>
+              <option value="1318">Technology</option>
+              <option value="1488">True Crime</option>
+              <option value="1309">TV &amp; Film</option>
+            </select>
+          </label>
+          <p class="log-hint">Language chooses Apple's store. Any is the US store. Topic keeps shows in that subject. Leave the name empty to list popular shows.</p>
+        </div>
         <label class="field" data-kind="channel" hidden>Name
           <input id="addName" type="text" autocomplete="off">
         </label>
@@ -307,6 +347,39 @@
       <!-- The lines scroll here. The settings page itself stays where the user left it. -->
       <div id="logScroll" class="log-scroll">
         <ol id="logLines" class="log-lines"></ol>
+      </div>
+      <!-- Other people's code, and the services this player calls. Closed until Credits is pressed. -->
+      <div class="kind">
+        <button id="creditsToggle" type="button" aria-pressed="false" aria-expanded="false" aria-controls="creditsPanel">Credits</button>
+      </div>
+      <div id="creditsPanel" hidden>
+        <p class="log-hint">This player is its own code, under the <a href="LICENSE">MIT license</a>. These parts come from other people.</p>
+        <ul class="credits">
+        <li>
+          <a href="https://developers.google.com/cast/docs/terms" target="_blank" rel="noopener">Google Cast sender</a>
+          <span>Loaded from Google for Chromecast, under the Cast SDK terms.</span>
+        </li>
+        <li>
+          <a href="https://www.apache.org/licenses/LICENSE-2.0" target="_blank" rel="noopener">TypeScript</a>
+          <span>Builds the script. Apache-2.0. It is not part of the running player.</span>
+        </li>
+        <li>
+          <a href="https://developer.apple.com/library/archive/documentation/AudioVideo/Conceptual/iTuneSearchAPI/index.html" target="_blank" rel="noopener">Apple iTunes Search</a>
+          <span>A podcast name search asks this Apple service.</span>
+        </li>
+        <li>
+          <a href="https://learn.microsoft.com/graph/overview" target="_blank" rel="noopener">Microsoft Graph</a>
+          <span>OneDrive sign-in and the list file use Microsoft's service.</span>
+        </li>
+        <li>
+          <a href="https://www.dropbox.com/developers/documentation" target="_blank" rel="noopener">Dropbox API</a>
+          <span>The Dropbox list file uses Dropbox's service.</span>
+        </li>
+        <li>
+          <a href="https://proxy.cors.dev/" target="_blank" rel="noopener">proxy.cors.dev</a>
+          <span>A blocked feed can be read through this temporary proxy.</span>
+        </li>
+        </ul>
       </div>
     </section>
     </div>

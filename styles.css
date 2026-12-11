@@ -209,6 +209,34 @@ body {
   display: none;
 }
 
+/* Credits stay closed until the button opens them. The name is the link. */
+#creditsPanel[hidden] {
+  display: none;
+}
+
+.credits {
+  margin: 0 0 16px;
+  padding: 0;
+  list-style: none;
+}
+
+.credits li {
+  margin: 0 0 12px;
+}
+
+.credits a,
+.log-hint a {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.credits span {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
 /* The settings log. Information lines are always shown. Debug lines appear only while debug is on. */
 .log-hint {
   margin: 0 0 12px;
@@ -331,42 +359,59 @@ body {
   display: none;
 }
 
-/* Podcast name search. A row adds that show's feed. */
-.podcast-results {
+/* Language and topic sit beside each other under the name. */
+.field.search-filters {
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.search-filters .field {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+
+.search-filters select {
+  font: inherit;
+  font-size: 1rem;
+  color: var(--ink);
+  min-height: 44px;
+  padding: 8px 28px 8px 12px;
+  border: 1px solid var(--edge);
+  border-radius: 12px;
+  background: var(--card);
+}
+
+.search-filters .log-hint {
+  flex: 1 0 100%;
+  margin: 0;
+}
+
+/* Podcast name search, and the shows already subscribed. A long list scrolls here. */
+.podcast-results,
+#subscribedList {
+  max-height: 320px;
   margin: 0 0 12px;
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--scroll) transparent;
 }
 
 .podcast-results[hidden] {
   display: none;
 }
 
-.podcast-hit {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  width: 100%;
-  min-height: 44px;
-  padding: 8px 0;
-  border: 0;
-  border-bottom: 1px solid var(--line);
-  border-radius: 0;
-  background: transparent;
-  text-align: left;
-  font: inherit;
+.podcast-results::-webkit-scrollbar,
+#subscribedList::-webkit-scrollbar {
+  width: 8px;
 }
 
-.podcast-hit .name {
-  font-weight: 600;
-}
-
-.podcast-hit .detail {
-  display: block;
-  width: 100%;
-  overflow: hidden;
-  color: var(--muted);
-  font-size: 0.85rem;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+.podcast-results::-webkit-scrollbar-thumb,
+#subscribedList::-webkit-scrollbar-thumb {
+  background: var(--scroll);
+  border: 2px solid var(--canvas);
+  border-radius: 8px;
 }
 
 /* Podcasts already subscribed. The Podcast tab lists them under the search. */
@@ -391,65 +436,10 @@ body {
   font-size: 0.9rem;
 }
 
-.subscribed-row {
-  display: flex;
-  align-items: flex-start;
-  gap: 4px;
-  min-height: 44px;
-  padding: 6px 0;
-  border-bottom: 1px solid var(--line);
-}
-
-.subscribed-row .catalog-text {
-  flex: 1;
-  min-width: 0;
-}
-
-.subscribed-row .name {
-  font-weight: 600;
-}
-
-.subscribed-row .detail {
-  display: block;
-  overflow: hidden;
-  color: var(--muted);
-  font-size: 0.85rem;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-/* The feed description. A long one is shortened until more is used. */
-.subscribed-about {
-  margin: 4px 0 0;
-  color: var(--muted);
-  font-size: 0.85rem;
-  line-height: 1.35;
-  white-space: pre-wrap;
-}
-
-.subscribed-about a,
 #infoBody a {
   color: inherit;
   overflow-wrap: anywhere;
   text-decoration: underline;
-}
-
-.subscribed-row button.text-more {
-  display: block;
-  min-width: 0;
-  min-height: 0;
-  margin: 0;
-  padding: 2px 0 0;
-  font: inherit;
-  font-size: 0.85rem;
-  font-weight: 600;
-  text-align: left;
-  text-decoration: underline;
-}
-
-.subscribed-row button {
-  flex: 0 0 auto;
-  min-width: 44px;
 }
 
 #addSave,
