@@ -3,10 +3,10 @@ import { hideAdd, wireAdd } from "./add.js";
 import { wireChromecast } from "./cast.js";
 import { drawChannels, wireChannelReorder } from "./channels.js";
 import { closeConfirm, closeInfo, wireDialogs } from "./dialogs.js";
-import { iconButton, note, paintMute, paintRange } from "./dom.js";
+import { iconButton, note, paintMute, paintRange, setLine } from "./dom.js";
 import { clock } from "./format.js";
 import { icons } from "./icons.js";
-import { setSharedAdopted, sharedFolderFollowsLibrary, syncSharedFolder, watchSharedFolder } from "./folder.js";
+import { setSharedArrived, sharedListFollowsLibrary, syncSharedList, syncSharedListAtStart, watchSharedList } from "./share.js";
 import { prepareDropbox, setDropboxAdopted } from "./dropbox.js";
 import { prepareOneDrive, setOneDriveAdopted } from "./onedrive.js";
 import { keepPosition, loadLibrary, notePosition, rememberPlayed, watchLibrary } from "./library.js";
@@ -121,7 +121,7 @@ export async function start(): Promise<void> {
     } else if (state.track.kind === "live") {
       const title = state.track.title;
       const url = state.track.url;
-      void syncSharedFolder(true).then(() => askCast(url)).then((sent) => {
+      void syncSharedList(true).then(() => askCast(url)).then((sent) => {
         if (sent) {
           syncTransport();
           drawChannels();
@@ -277,7 +277,7 @@ export async function start(): Promise<void> {
     syncTransport();
     drawChannels();
     drawPodcasts();
-    void syncSharedFolder();
+    void syncSharedList();
     catchUpAppUpdate(soundingNow);
   });
   player.on("ended", () => {
@@ -304,7 +304,7 @@ export async function start(): Promise<void> {
   });
 
   watchLibrary();
-  watchSharedFolder();
+  watchSharedList();
   watchAppUpdate(soundingNow);
   const onSharedList = async (podcastsChanged: boolean) => {
     const track = state.track;
@@ -335,7 +335,6 @@ export async function start(): Promise<void> {
     drawPodcasts();
     syncTransport();
   };
-  setSharedAdopted(onSharedList);
   setOneDriveAdopted(onSharedList);
   setDropboxAdopted(onSharedList);
   try {
@@ -343,8 +342,25 @@ export async function start(): Promise<void> {
   } catch {
     note("The library file could not be read.");
   }
-  sharedFolderFollowsLibrary();
-  await syncSharedFolder();
+  sharedListFollowsLibrary();
+  const checkingNote = "Checking the shared profile.";
+  const quietNote = "The shared profile did not answer. The list on this device is in use.";
+  setSharedArrived(() => {
+    const line = document.querySelector("#note");
+    if (line?.textContent === quietNote) {
+      setLine("#note", "");
+    }
+  });
+  const checking = window.setTimeout(() => {
+    setLine("#note", checkingNote);
+  }, 400);
+  const heard = await syncSharedListAtStart();
+  window.clearTimeout(checking);
+  if (heard === "quiet") {
+    note(quietNote);
+  } else if (document.querySelector("#note")?.textContent === checkingNote) {
+    setLine("#note", "");
+  }
 
   syncTransport();
   drawChannels();

@@ -4,7 +4,7 @@ import { emptyPodcast } from "./format.js";
 import { state } from "./session.js";
 /** The starting list. A local server can also write this file. */
 const libraryUrl = "tiddelipod.json";
-/** The list this browser keeps. A refresh uses it, with or without a shared folder. */
+/** The list this browser keeps. A refresh uses it, with or without a cloud. */
 const storedKey = "tiddelipod-library";
 /** Feeds last read from the file, in file order. */
 let feeds = [];
@@ -18,9 +18,9 @@ let unsaved = false;
 let saveTimer = 0;
 /** This tab has handed the player to another window and must not write over it. */
 let parked = false;
-/** Writes the shared folder when one is in use. Empty when that write worked or there is no folder. */
+/** Writes OneDrive or Dropbox when one is in use. Empty when that write worked or neither is connected. */
 let publishShared = async () => "";
-/** The shared-folder code registers this. A page with no folder leaves it unused. */
+/** The share code registers this. A page with no cloud leaves it unused. */
 export function setSharedPublish(publish) {
     publishShared = publish;
 }

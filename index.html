@@ -297,43 +297,36 @@
       </label>
       <p class="log-hint">When an episode ends, the following one in that podcast starts. Otherwise playback stops. This choice is kept with the shared list.</p>
       <!-- A replacement for the proxy shipped with this copy. Empty uses that address. -->
-      <h3 class="settings-name">Feeds</h3>
-      <label class="field">Feed proxy
-        <input id="feedProxy" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://">
+      <h3 id="feedProxyName" class="settings-name">Feed proxy</h3>
+      <label class="field">
+        <input id="feedProxy" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://" aria-labelledby="feedProxyName">
       </label>
       <p class="log-hint">When the browser blocks a feed, the player uses the proxy shipped with this copy. Paste another address here to replace it. Clear the field to use the shipped proxy again. A replacement is kept with the shared list.</p>
-      <!-- A folder for the shared list. Hidden where a folder cannot be chosen. -->
-      <div id="sharedFolderGroup">
-        <h3 class="settings-name">Shared folder</h3>
-        <p id="sharedFolderStatus" class="shared-folder">The list stays in this browser.</p>
-        <div class="kind">
-          <button id="chooseFolder" type="button">Choose folder</button>
-          <button id="forgetFolder" type="button" hidden>Forget folder</button>
+      <!-- OneDrive or Dropbox shares the profile. Neither is shown as a local-only choice. -->
+      <h3 class="settings-name">Shared profile</h3>
+      <p class="log-hint">A shared profile keeps the same podcasts, channels, listening place, and played marks on a phone and in another browser. The one in use is marked.</p>
+      <div class="share-choices">
+        <div id="shareOneDrive" class="share-choice">
+          <p class="share-title"><span>OneDrive</span><span class="share-use" hidden>In use</span></p>
+          <p id="oneDriveStatus" class="log-hint">Not connected.</p>
+          <div class="kind">
+            <button id="connectOneDrive" type="button">Connect OneDrive</button>
+            <button id="disconnectOneDrive" type="button" hidden>Disconnect</button>
+          </div>
+          <p class="log-hint">Keeps the shared profile for a phone and another browser. The file is Apps/TiddeliPod/tiddelipod.json.</p>
         </div>
-        <p id="sharedFolderHint" class="log-hint">Choose a folder that Google Drive or Dropbox already syncs. The list, positions, and played marks are kept there in tiddelipod.json.</p>
-      </div>
-      <!-- OneDrive keeps the same list for the phone and for other browsers. -->
-      <div id="oneDriveGroup">
-        <h3 class="settings-name">OneDrive</h3>
-        <p id="oneDriveStatus" class="shared-folder">The list stays in this browser.</p>
-        <div class="kind">
-          <button id="connectOneDrive" type="button">Connect OneDrive</button>
-          <button id="disconnectOneDrive" type="button" hidden>Disconnect</button>
+        <div id="shareDropbox" class="share-choice">
+          <p class="share-title"><span>Dropbox</span><span class="share-use" hidden>In use</span></p>
+          <p id="dropboxStatus" class="log-hint">Not connected.</p>
+          <label class="field">App key
+            <input id="dropboxAppKey" type="text" autocomplete="off" spellcheck="false" placeholder="From your Dropbox app">
+          </label>
+          <div class="kind">
+            <button id="connectDropbox" type="button">Connect Dropbox</button>
+            <button id="disconnectDropbox" type="button" hidden>Disconnect</button>
+          </div>
+          <p class="log-hint">Keeps the shared profile for a phone and another browser. The file is tiddelipod.json in your Dropbox app folder. Paste the app key from your own Dropbox app. This page's address must be registered on that app. No secret is used.</p>
         </div>
-        <p class="log-hint">The list, positions, and played marks are kept in your OneDrive, in Apps/TiddeliPod/tiddelipod.json. A phone and another browser can use the same file.</p>
-      </div>
-      <!-- Dropbox keeps the same list. The app key belongs to the person using this player. -->
-      <div id="dropboxGroup">
-        <h3 class="settings-name">Dropbox</h3>
-        <label class="field">App key
-          <input id="dropboxAppKey" type="text" autocomplete="off" spellcheck="false" placeholder="From your Dropbox app">
-        </label>
-        <p id="dropboxStatus" class="shared-folder">Enter your Dropbox app key.</p>
-        <div class="kind">
-          <button id="connectDropbox" type="button">Connect Dropbox</button>
-          <button id="disconnectDropbox" type="button" hidden>Disconnect</button>
-        </div>
-        <p class="log-hint">Paste the app key from your own Dropbox app. The list is kept in that app's folder, in tiddelipod.json. This page's address must be registered on that app. No secret is used.</p>
       </div>
       <h3 class="settings-name log-name">
         <span>Log</span>

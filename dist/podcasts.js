@@ -4,7 +4,7 @@ import { askRemove, showInfo } from "./dialogs.js";
 import { focusMove, moveButtons, note, paint, paintReorder } from "./dom.js";
 import { episodeSummary, emptyPodcast, hostOf, playedOf, published } from "./format.js";
 import { icons } from "./icons.js";
-import { syncSharedFolder } from "./folder.js";
+import { syncSharedList } from "./share.js";
 import { forgetFeed, keepPosition, moveFeed, rememberPlayed } from "./library.js";
 import { parseRss } from "./rss.js";
 import { askCast, castControl, castView, fading, feedProxyPrefix, player, releaseFade, sounding, state } from "./session.js";
@@ -416,7 +416,7 @@ export async function onEpisode(episode) {
         log("information", `Paused ${episode.title}.`);
         return;
     }
-    await syncSharedFolder(true);
+    await syncSharedList(true);
     const at = state.positions.get(episode.audioUrl) ?? 0;
     if (castView.connected && castView.url === episode.audioUrl && Math.abs(castView.currentTime - at) > 0.5) {
         castControl()?.seekTo(at);

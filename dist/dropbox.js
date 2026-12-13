@@ -12,7 +12,7 @@ const storeKey = "tiddelipod-dropbox";
 const seenKey = "tiddelipod-dropbox-seen";
 /** Held only while Dropbox's page is open, so the return can be checked. */
 const pendingKey = "tiddelipod-dropbox-auth";
-/** Which connected cloud keeps the list. The folder and the other cloud wait. */
+/** Which connected cloud keeps the list. OneDrive waits while this is Dropbox. */
 const cloudKey = "tiddelipod-shared-cloud";
 /** The one shared file inside the Dropbox app folder. */
 const sharedPath = "/tiddelipod.json";
@@ -173,10 +173,12 @@ export function disconnectDropbox() {
 /** Look at the Dropbox file. While sound is playing, a newer file waits unless this start asked for it. */
 export function syncDropbox(force = false) {
     return queue(async () => {
+        let heard = true;
         try {
             await syncNow(force);
         }
         catch (error) {
+            heard = false;
             log("debug", `Dropbox could not be read. ${failureReason(error)}`);
             log("information", "Dropbox could not be read.");
         }
@@ -187,6 +189,7 @@ export function syncDropbox(force = false) {
             log("debug", `The shared choices could not be read. ${failureReason(error)}`);
             log("information", "The shared choices could not be read.");
         }
+        return heard;
     });
 }
 /** Write the choices file. A user change does not wait for playback to stop. */
@@ -630,7 +633,7 @@ function rememberSeen(modified) {
 function keepThisCloud() {
     localStorage.setItem(cloudKey, "dropbox");
 }
-/** Let OneDrive or the folder keep the list again after Dropbox is disconnected. */
+/** Let OneDrive keep the list again after Dropbox is disconnected. */
 function releaseThisCloud() {
     if (localStorage.getItem(cloudKey) === "dropbox") {
         localStorage.removeItem(cloudKey);

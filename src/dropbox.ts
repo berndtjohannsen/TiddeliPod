@@ -18,7 +18,7 @@ const seenKey = "tiddelipod-dropbox-seen";
 /** Held only while Dropbox's page is open, so the return can be checked. */
 const pendingKey = "tiddelipod-dropbox-auth";
 
-/** Which connected cloud keeps the list. The folder and the other cloud wait. */
+/** Which connected cloud keeps the list. OneDrive waits while this is Dropbox. */
 const cloudKey = "tiddelipod-shared-cloud";
 
 /** The one shared file inside the Dropbox app folder. */
@@ -226,11 +226,13 @@ export function disconnectDropbox(): void {
 }
 
 /** Look at the Dropbox file. While sound is playing, a newer file waits unless this start asked for it. */
-export function syncDropbox(force = false): Promise<void> {
+export function syncDropbox(force = false): Promise<boolean> {
   return queue(async () => {
+    let heard = true;
     try {
       await syncNow(force);
     } catch (error) {
+      heard = false;
       log("debug", `Dropbox could not be read. ${failureReason(error)}`);
       log("information", "Dropbox could not be read.");
     }
@@ -240,6 +242,7 @@ export function syncDropbox(force = false): Promise<void> {
       log("debug", `The shared choices could not be read. ${failureReason(error)}`);
       log("information", "The shared choices could not be read.");
     }
+    return heard;
   });
 }
 
@@ -273,7 +276,7 @@ export async function publishDropbox(): Promise<string> {
 }
 
 /** Run one Dropbox task after the one already running. */
-function queue(task: () => Promise<void>): Promise<void> {
+function queue<T>(task: () => Promise<T>): Promise<T> {
   const run = tail.then(task, task);
   tail = run.then(() => undefined, () => undefined);
   return run;
@@ -711,7 +714,7 @@ function keepThisCloud(): void {
   localStorage.setItem(cloudKey, "dropbox");
 }
 
-/** Let OneDrive or the folder keep the list again after Dropbox is disconnected. */
+/** Let OneDrive keep the list again after Dropbox is disconnected. */
 function releaseThisCloud(): void {
   if (localStorage.getItem(cloudKey) === "dropbox") {
     localStorage.removeItem(cloudKey);

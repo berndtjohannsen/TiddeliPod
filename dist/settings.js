@@ -1,8 +1,8 @@
-/** Settings. Playback choices and the shared folder are kept on this device. */
+/** Settings. Playback choices stay on this device. OneDrive and Dropbox keep the list. */
 import { beginDropbox, disconnectDropbox, dropboxAppKey, dropboxState, rememberDropboxAppKey, } from "./dropbox.js";
-import { forgetSharedFolder, pickSharedFolder, restoreSharedFolder, sharedCloudKind, sharedFolderState, syncSharedFolder, } from "./folder.js";
 import { log, paintLog, wireLog } from "./log.js";
 import { beginOneDrive, disconnectOneDrive, oneDriveState } from "./onedrive.js";
+import { sharedCloudKind } from "./share.js";
 import { readDeviceSettings, rememberContinue, rememberDark, rememberFeedProxy, setSharedConfigApplied, shippedFeedProxy } from "./session.js";
 /** Show a replacement proxy. An empty field means this copy's shipped address. */
 function paintFeedProxy() {
@@ -27,94 +27,6 @@ function paintContinue() {
         input.checked = readDeviceSettings().continueNext;
     }
 }
-/** Ask for a folder, then read or write its list. Closing the question leaves the current choice. */
-async function chooseFolder() {
-    const result = await pickSharedFolder();
-    paintSharedFolder();
-    const name = sharedFolderState().name;
-    if (result === "closed") {
-        log("debug", "Folder choice was closed.");
-        return;
-    }
-    if (result === "denied") {
-        log("information", "The folder was not allowed.");
-        return;
-    }
-    if (result === "failed") {
-        log("information", "The folder could not be chosen.");
-        return;
-    }
-    log("information", result === "allowed" ? `Folder ${name} is allowed.` : `Folder ${name} will hold the list.`);
-    await syncSharedFolder();
-    paintSharedFolder();
-}
-/** Forget the folder. The list in this browser, and the file in the folder, are left as they are. */
-async function forgetFolder() {
-    const view = sharedFolderState();
-    const name = view.chosen ? view.name : "";
-    if (!(await forgetSharedFolder())) {
-        log("information", "The folder could not be forgotten.");
-        return;
-    }
-    paintSharedFolder();
-    log("information", name === "" ? "The folder is forgotten." : `Folder ${name} is forgotten.`);
-}
-/** Show the remembered folder, or that the list still stays in this browser. */
-function paintSharedFolder() {
-    const group = document.querySelector("#sharedFolderGroup");
-    if (!group) {
-        return;
-    }
-    const view = sharedFolderState();
-    group.hidden = false;
-    const status = document.querySelector("#sharedFolderStatus");
-    const choose = document.querySelector("#chooseFolder");
-    const forget = document.querySelector("#forgetFolder");
-    const hint = document.querySelector("#sharedFolderHint");
-    if (!view.offered) {
-        if (status) {
-            status.textContent = "This browser keeps the list on this device.";
-        }
-        if (choose) {
-            choose.hidden = true;
-        }
-        if (forget) {
-            forget.hidden = true;
-        }
-        if (hint) {
-            hint.textContent = "Chrome and Edge can choose a shared folder. This browser keeps its own list.";
-        }
-        return;
-    }
-    if (choose) {
-        choose.hidden = false;
-    }
-    if (hint) {
-        const cloud = sharedCloudKind();
-        hint.textContent = cloud === "dropbox"
-            ? "Dropbox is keeping the list. This folder is not used while Dropbox is connected."
-            : cloud === "onedrive"
-                ? "OneDrive is keeping the list. This folder is not used while OneDrive is connected."
-                : "Choose a folder that Google Drive or Dropbox already syncs. The list, positions, and played marks are kept there in tiddelipod.json.";
-    }
-    if (status) {
-        if (!view.chosen) {
-            status.textContent = "The list stays in this browser.";
-        }
-        else if (view.allowed) {
-            status.textContent = view.name;
-        }
-        else {
-            status.textContent = `${view.name}. Allow this folder again to use it.`;
-        }
-    }
-    if (choose) {
-        choose.textContent = !view.chosen ? "Choose folder" : view.allowed ? "Change folder" : "Allow folder";
-    }
-    if (forget) {
-        forget.hidden = !view.chosen;
-    }
-}
 /** Open Microsoft's page so this device can use the OneDrive list. */
 async function connectOneDrive() {
     const result = await beginOneDrive();
@@ -132,8 +44,24 @@ function disconnectDrive() {
     disconnectOneDrive();
     paintOneDrive();
     paintDropbox();
-    paintSharedFolder();
     log("information", "OneDrive is disconnected.");
+}
+/** Mark the shared profile that is in use. Neither is marked until one is connected. */
+function paintShareActive() {
+    const kind = sharedCloudKind();
+    markShare("#shareOneDrive", kind === "onedrive");
+    markShare("#shareDropbox", kind === "dropbox");
+}
+/** The marked card is the option in use. */
+function markShare(id, active) {
+    const card = document.querySelector(id);
+    const badge = card?.querySelector(".share-use");
+    if (card) {
+        card.classList.toggle("is-active", active);
+    }
+    if (badge instanceof HTMLElement) {
+        badge.hidden = !active;
+    }
 }
 /** Show whether this device is using OneDrive. */
 function paintOneDrive() {
@@ -141,6 +69,7 @@ function paintOneDrive() {
     const connect = document.querySelector("#connectOneDrive");
     const disconnect = document.querySelector("#disconnectOneDrive");
     const view = oneDriveState();
+    paintShareActive();
     if (status) {
         if (!view.ready) {
             status.textContent = "OneDrive is not set up in this copy of the player.";
@@ -149,13 +78,13 @@ function paintOneDrive() {
             status.textContent = "Connect OneDrive again to keep sharing.";
         }
         else if (view.connected && sharedCloudKind() !== "onedrive") {
-            status.textContent = "Dropbox is keeping the list.";
+            status.textContent = "Connected. Dropbox is keeping the list.";
         }
         else if (view.connected) {
             status.textContent = "The list is in OneDrive.";
         }
         else {
-            status.textContent = "The list stays in this browser.";
+            status.textContent = "Not connected.";
         }
     }
     if (connect) {
@@ -188,7 +117,6 @@ function disconnectBox() {
     disconnectDropbox();
     paintDropbox();
     paintOneDrive();
-    paintSharedFolder();
     log("information", "Dropbox is disconnected.");
 }
 /** Show the saved app key and whether this device is using Dropbox. */
@@ -201,21 +129,19 @@ function paintDropbox() {
     if (input && document.activeElement !== input) {
         input.value = dropboxAppKey();
     }
+    paintShareActive();
     if (status) {
-        if (!view.ready) {
-            status.textContent = "Enter your Dropbox app key.";
-        }
-        else if (view.needsConnect) {
+        if (view.needsConnect) {
             status.textContent = "Connect Dropbox again to keep sharing.";
         }
         else if (view.connected && sharedCloudKind() !== "dropbox") {
-            status.textContent = "OneDrive is keeping the list.";
+            status.textContent = "Connected. OneDrive is keeping the list.";
         }
         else if (view.connected) {
             status.textContent = "The list is in Dropbox.";
         }
         else {
-            status.textContent = "The list stays in this browser.";
+            status.textContent = "Not connected.";
         }
     }
     if (connect) {
@@ -265,7 +191,6 @@ export function showSettings() {
     paintDark();
     paintContinue();
     paintFeedProxy();
-    paintSharedFolder();
     paintOneDrive();
     paintDropbox();
     paintLog();
@@ -332,12 +257,6 @@ export function wireSettings() {
         const open = document.querySelector("#creditsToggle")?.getAttribute("aria-pressed") === "true";
         setCreditsOpen(!open);
     });
-    document.querySelector("#chooseFolder")?.addEventListener("click", () => {
-        void chooseFolder();
-    });
-    document.querySelector("#forgetFolder")?.addEventListener("click", () => {
-        void forgetFolder();
-    });
     document.querySelector("#connectOneDrive")?.addEventListener("click", () => {
         void connectOneDrive();
     });
@@ -354,7 +273,6 @@ export function wireSettings() {
         }
         paintDropbox();
         paintOneDrive();
-        paintSharedFolder();
         log("information", dropboxAppKey() === "" ? "Dropbox needs an app key." : "The Dropbox app key is saved on this device.");
     });
     document.querySelector("#connectDropbox")?.addEventListener("click", () => {
@@ -362,11 +280,6 @@ export function wireSettings() {
     });
     document.querySelector("#disconnectDropbox")?.addEventListener("click", () => {
         disconnectBox();
-    });
-    void restoreSharedFolder().then(() => {
-        paintSharedFolder();
-        paintOneDrive();
-        paintDropbox();
     });
     wireLog();
 }

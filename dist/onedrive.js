@@ -12,7 +12,7 @@ const storeKey = "tiddelipod-onedrive";
 const seenKey = "tiddelipod-onedrive-seen";
 /** Held only while Microsoft's page is open, so the return can be checked. */
 const pendingKey = "tiddelipod-onedrive-auth";
-/** Which connected cloud keeps the list. The folder and Dropbox wait while this is OneDrive. */
+/** Which connected cloud keeps the list. Dropbox waits while this is OneDrive. */
 const cloudKey = "tiddelipod-shared-cloud";
 /** The one shared file inside the OneDrive app folder. */
 const sharedName = "tiddelipod.json";
@@ -145,10 +145,12 @@ export function disconnectOneDrive() {
 /** Look at the OneDrive file. While sound is playing, a newer file waits unless this start asked for it. */
 export function syncOneDrive(force = false) {
     return queue(async () => {
+        let heard = true;
         try {
             await syncNow(force);
         }
         catch (error) {
+            heard = false;
             log("debug", `OneDrive could not be read. ${failureReason(error)}`);
             log("information", "OneDrive could not be read.");
         }
@@ -159,6 +161,7 @@ export function syncOneDrive(force = false) {
             log("debug", `The shared choices could not be read. ${failureReason(error)}`);
             log("information", "The shared choices could not be read.");
         }
+        return heard;
     });
 }
 /** Write the choices file. A user change does not wait for playback to stop. */
@@ -548,7 +551,7 @@ function rememberSeen(modified) {
 function keepThisCloud() {
     localStorage.setItem(cloudKey, "onedrive");
 }
-/** Let Dropbox or the folder keep the list again after OneDrive is disconnected. */
+/** Let Dropbox keep the list again after OneDrive is disconnected. */
 function releaseThisCloud() {
     if (localStorage.getItem(cloudKey) === "onedrive") {
         localStorage.removeItem(cloudKey);

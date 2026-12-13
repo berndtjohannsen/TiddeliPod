@@ -371,7 +371,7 @@ function writeDeviceSettings(): void {
   }
 }
 
-/** Writes the shared choices when a folder or a cloud is in use. */
+/** Writes the shared choices when OneDrive or Dropbox is in use. */
 let publishSharedConfig: () => Promise<void> = async () => {};
 
 /** Told when a newer choices file has been taken into this player. */
@@ -380,7 +380,7 @@ let configApplied: () => void = () => {};
 /** True after an unreadable choices file has been reported. */
 let configNoted = false;
 
-/** The shared-folder code registers this. A page with nowhere to share leaves it unused. */
+/** The share code registers this. A page with no cloud leaves it unused. */
 export function setSharedConfigPublish(publish: () => Promise<void>): void {
   publishSharedConfig = publish;
 }

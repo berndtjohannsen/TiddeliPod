@@ -18,7 +18,7 @@ const seenKey = "tiddelipod-onedrive-seen";
 /** Held only while Microsoft's page is open, so the return can be checked. */
 const pendingKey = "tiddelipod-onedrive-auth";
 
-/** Which connected cloud keeps the list. The folder and Dropbox wait while this is OneDrive. */
+/** Which connected cloud keeps the list. Dropbox waits while this is OneDrive. */
 const cloudKey = "tiddelipod-shared-cloud";
 
 /** The one shared file inside the OneDrive app folder. */
@@ -193,11 +193,13 @@ export function disconnectOneDrive(): void {
 }
 
 /** Look at the OneDrive file. While sound is playing, a newer file waits unless this start asked for it. */
-export function syncOneDrive(force = false): Promise<void> {
+export function syncOneDrive(force = false): Promise<boolean> {
   return queue(async () => {
+    let heard = true;
     try {
       await syncNow(force);
     } catch (error) {
+      heard = false;
       log("debug", `OneDrive could not be read. ${failureReason(error)}`);
       log("information", "OneDrive could not be read.");
     }
@@ -207,6 +209,7 @@ export function syncOneDrive(force = false): Promise<void> {
       log("debug", `The shared choices could not be read. ${failureReason(error)}`);
       log("information", "The shared choices could not be read.");
     }
+    return heard;
   });
 }
 
@@ -240,7 +243,7 @@ export async function publishOneDrive(): Promise<string> {
 }
 
 /** Run one OneDrive task after the one already running. */
-function queue(task: () => Promise<void>): Promise<void> {
+function queue<T>(task: () => Promise<T>): Promise<T> {
   const run = tail.then(task, task);
   tail = run.then(() => undefined, () => undefined);
   return run;
@@ -629,7 +632,7 @@ function keepThisCloud(): void {
   localStorage.setItem(cloudKey, "onedrive");
 }
 
-/** Let Dropbox or the folder keep the list again after OneDrive is disconnected. */
+/** Let Dropbox keep the list again after OneDrive is disconnected. */
 function releaseThisCloud(): void {
   if (localStorage.getItem(cloudKey) === "onedrive") {
     localStorage.removeItem(cloudKey);

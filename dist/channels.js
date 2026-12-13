@@ -2,7 +2,7 @@ import { askRemove, showAbout } from "./dialogs.js";
 import { focusMove, moveButtons, note, paint, paintReorder } from "./dom.js";
 import { log } from "./log.js";
 import { icons } from "./icons.js";
-import { syncSharedFolder } from "./folder.js";
+import { syncSharedList } from "./share.js";
 import { forgetFeed, moveFeed } from "./library.js";
 import { askCast, castControl, fading, player, releaseFade, sounding, state } from "./session.js";
 import { syncTransport } from "./transport.js";
@@ -119,7 +119,7 @@ export async function onChannel(channel) {
         log("information", `Stopped ${channel.name}.`);
     }
     else {
-        await syncSharedFolder(true);
+        await syncSharedList(true);
         state.track = { kind: "live", url: channel.url, title: channel.name };
         try {
             if (!(await askCast(channel.url))) {

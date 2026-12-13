@@ -163,12 +163,17 @@ body {
   transform: rotate(180deg);
 }
 
-/* A group of settings. Playback is one. The shared folder is another. The log is another. */
+/* A group of settings. Dark and the same size as the list headings, so it is not another gray hint. */
 .settings-name {
-  margin: 4px 0 8px;
-  font-size: 0.85rem;
+  margin: 20px 0 8px;
+  font-size: 1rem;
   font-weight: 600;
-  color: var(--muted);
+  color: var(--ink);
+}
+
+/* Appearance sits under the title bar. Later groups keep the gap above. */
+#settingsScreen > .settings-name:first-of-type {
+  margin-top: 4px;
 }
 
 /* One saved choice. The control is large enough to tap. */
@@ -190,18 +195,62 @@ body {
   flex: 0 0 auto;
 }
 
-/* The folder remembered for the shared list, or the line that says the list stays here. */
-.shared-folder {
-  margin: 0 0 12px;
-  font-size: 1rem;
-  font-weight: 600;
-  color: var(--ink);
+/* OneDrive and Dropbox. The marked card is the shared profile in use. */
+.share-choices {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0 0 16px;
 }
 
-/* Hidden with the rest of the group where a folder cannot be chosen. */
-#sharedFolderGroup[hidden],
-#chooseFolder[hidden],
-#forgetFolder[hidden],
+.share-choice {
+  margin: 0;
+  padding: 12px;
+  border: 1px solid var(--edge);
+  border-radius: 12px;
+  background: var(--card);
+}
+
+.share-choice.is-active {
+  border-color: var(--accent);
+}
+
+.share-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0 0 4px;
+  font-weight: 600;
+}
+
+.share-use {
+  flex: 0 0 auto;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.share-use[hidden] {
+  display: none;
+}
+
+.share-choice .log-hint {
+  margin-bottom: 8px;
+}
+
+.share-choice .kind {
+  margin-bottom: 8px;
+}
+
+.share-choice .field {
+  margin-top: 8px;
+}
+
+/* A cloud button stays hidden until that connection can be used. */
 #connectOneDrive[hidden],
 #disconnectOneDrive[hidden],
 #connectDropbox[hidden],
