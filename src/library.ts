@@ -165,6 +165,8 @@ export function rememberPodcast(url: string): void {
 /** How many entries a loaded list added, and which new podcasts should be fetched. */
 export interface ImportResult {
   added: number;
+  addedPodcasts: number;
+  addedChannels: number;
   skipped: number;
   podcasts: string[];
 }
@@ -180,7 +182,7 @@ export function importList(data: unknown): ImportResult {
   if (incoming.length === 0) {
     throw new Error("That list has no podcasts or channels.");
   }
-  const result: ImportResult = { added: 0, skipped: 0, podcasts: [] };
+  const result: ImportResult = { added: 0, addedPodcasts: 0, addedChannels: 0, skipped: 0, podcasts: [] };
   for (const feed of incoming) {
     if (feeds.some((item) => item.url === feed.url)) {
       result.skipped += 1;
@@ -190,6 +192,7 @@ export function importList(data: unknown): ImportResult {
       feeds.push({ type: "rss", url: feed.url, playedEpisodes: [], playbackPositions: {} });
       state.podcasts.push(emptyPodcast(feed.url));
       result.podcasts.push(feed.url);
+      result.addedPodcasts += 1;
     } else {
       feeds.push({
         type: "live",
@@ -198,6 +201,7 @@ export function importList(data: unknown): ImportResult {
         description: feed.description,
       });
       state.channels.push({ name: feed.name, url: feed.url, description: feed.description });
+      result.addedChannels += 1;
     }
     result.added += 1;
   }

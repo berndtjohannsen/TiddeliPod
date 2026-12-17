@@ -180,9 +180,9 @@
       </div>
       <!-- Podcast, channel, and a shared list. The list holds both. -->
       <div class="kind" role="group" aria-label="What to add">
-        <button id="kindPodcast" type="button" aria-pressed="true">Podcast</button>
-        <button id="kindChannel" type="button" aria-pressed="false">Channel</button>
-        <button id="kindFile" type="button" aria-pressed="false">File</button>
+        <button id="kindPodcast" type="button" aria-pressed="true">Podcasts</button>
+        <button id="kindChannel" type="button" aria-pressed="false">Channels</button>
+        <button id="kindFile" type="button" aria-pressed="false">Import/Export</button>
       </div>
       <!-- One station at a time. Its channels are listed underneath, each with Add. -->
       <section id="channelCatalog" class="catalog" hidden>
@@ -252,15 +252,15 @@
         <div id="podcastResults" class="podcast-results" hidden></div>
         <button id="addSave" type="submit">Add</button>
       </form>
-      <!-- Podcasts already in the list. Shown on the Podcast tab. -->
+      <!-- Podcasts already in the list. Shown on the Podcasts tab. -->
       <section id="subscribed" class="subscribed" hidden>
         <h3>Subscribed</h3>
         <div id="subscribedList"></div>
       </section>
-      <!-- Download the config, or load one. File or address is chosen after Load. -->
-      <section class="load-list" aria-label="Config file" hidden>
-        <button id="configDownload" type="button">Download</button>
-        <button id="listLoad" type="button">Load</button>
+      <!-- Export the list, or import one. A file or address is chosen after Import. -->
+      <section class="load-list" aria-label="Import or export" hidden>
+        <button id="configDownload" type="button">Export</button>
+        <button id="listLoad" type="button">Import</button>
         <div id="loadChoice" hidden>
           <label class="file-pick">Choose a file
             <input id="listFile" type="file" accept="application/json,.json">
@@ -268,7 +268,7 @@
           <label class="field">Address
             <input id="listUrl" type="url" inputmode="url" autocomplete="off" placeholder="https://">
           </label>
-          <button id="listFetch" type="button">Load</button>
+          <button id="listFetch" type="button">Import</button>
         </div>
         <p id="listError" class="feed-error" hidden></p>
       </section>

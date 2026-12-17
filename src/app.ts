@@ -1,7 +1,7 @@
 /** Starts the phone and connects the player controls. Sleep, speakers, lists, popups, pop-out, and Chromecast live in their own files. */
 import { hideAdd, wireAdd } from "./add.js";
 import { wireChromecast } from "./cast.js";
-import { drawChannels, wireChannelReorder } from "./channels.js";
+import { drawChannels, onChannel, wireChannelReorder } from "./channels.js";
 import { closeConfirm, closeInfo, wireDialogs } from "./dialogs.js";
 import { iconButton, note, paintMute, paintRange, setLine } from "./dom.js";
 import { clock } from "./format.js";
@@ -17,7 +17,7 @@ import { applyDarkTheme, askCast, audibleLevel, castControl, castView, fading, h
 import { closeSleepMenu, wireSleep } from "./sleep.js";
 import { closeSpeakerMenu, wireSpeakers } from "./speakers.js";
 import { resumePopout, wirePopout } from "./popout.js";
-import { paintSkip, syncTransport } from "./transport.js";
+import { paintSkip, setListRedraw, syncTransport } from "./transport.js";
 import { catchUpAppUpdate, checkVersion, confirmUpdate, watchAppUpdate } from "./version.js";
 
 /** Put the saved volume and speed on the player and its controls. */
@@ -50,6 +50,10 @@ function soundingNow(): boolean {
 
 /** Wire the transport and load the known feeds. */
 export async function start(): Promise<void> {
+  setListRedraw(() => {
+    drawChannels();
+    drawPodcasts();
+  });
   document.querySelector("#updateOk")?.addEventListener("click", () => {
     confirmUpdate();
   });
@@ -82,6 +86,9 @@ export async function start(): Promise<void> {
     /* A press during the fade restores the volume and leaves the audio playing. */
     if (fading) {
       releaseFade();
+      return;
+    }
+    if (state.waitingUrl !== "") {
       return;
     }
     if (castView.connected && state.track.kind !== "none") {
@@ -119,21 +126,7 @@ export async function start(): Promise<void> {
     if (state.track.kind === "episode") {
       void onEpisode({ title: state.track.title, audioUrl: state.track.url, published: "", duration: 0 });
     } else if (state.track.kind === "live") {
-      const title = state.track.title;
-      const url = state.track.url;
-      void syncSharedList(true).then(() => askCast(url)).then((sent) => {
-        if (sent) {
-          syncTransport();
-          drawChannels();
-          return;
-        }
-        return player.startLive(url).then(() => {
-          syncTransport();
-          drawChannels();
-        });
-      }).catch(() => {
-        note(`Could not start ${title}.`);
-      });
+      void onChannel({ name: state.track.title, url: state.track.url, description: "" });
     }
   });
   document.querySelector("#back")?.addEventListener("click", () => {
@@ -262,13 +255,17 @@ export async function start(): Promise<void> {
   wireDialogs();
 
   player.on("timeupdate", () => {
-    if (state.track.kind === "episode") {
+    /* The element can still hold the previous episode while a new one is starting. */
+    if (state.track.kind === "episode" && state.waitingUrl !== state.track.url && player.mediaUrl() === state.track.url) {
       notePosition(state.track.url, player.currentTime);
     }
     syncTransport();
     paintEpisodeProgress();
   });
   player.on("play", () => {
+    if (state.waitingUrl !== "" && player.mediaUrl() === state.waitingUrl) {
+      state.waitingUrl = "";
+    }
     syncTransport();
     drawChannels();
     drawPodcasts();
@@ -321,7 +318,7 @@ export async function start(): Promise<void> {
       if (!listed && !marked) {
         player.stopLive();
         state.track = { kind: "none" };
-      } else if (player.duration > 0) {
+      } else if (player.duration > 0 && player.mediaUrl() === track.url && state.waitingUrl !== track.url) {
         const at = state.positions.get(track.url) ?? 0;
         if (Math.abs(player.currentTime - at) > 0.5) {
           player.seek(at);

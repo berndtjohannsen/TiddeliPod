@@ -133,7 +133,7 @@ export function importList(data) {
     if (incoming.length === 0) {
         throw new Error("That list has no podcasts or channels.");
     }
-    const result = { added: 0, skipped: 0, podcasts: [] };
+    const result = { added: 0, addedPodcasts: 0, addedChannels: 0, skipped: 0, podcasts: [] };
     for (const feed of incoming) {
         if (feeds.some((item) => item.url === feed.url)) {
             result.skipped += 1;
@@ -143,6 +143,7 @@ export function importList(data) {
             feeds.push({ type: "rss", url: feed.url, playedEpisodes: [], playbackPositions: {} });
             state.podcasts.push(emptyPodcast(feed.url));
             result.podcasts.push(feed.url);
+            result.addedPodcasts += 1;
         }
         else {
             feeds.push({
@@ -152,6 +153,7 @@ export function importList(data) {
                 description: feed.description,
             });
             state.channels.push({ name: feed.name, url: feed.url, description: feed.description });
+            result.addedChannels += 1;
         }
         result.added += 1;
     }

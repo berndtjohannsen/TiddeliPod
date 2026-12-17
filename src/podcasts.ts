@@ -7,8 +7,8 @@ import { icons } from "./icons.js";
 import { syncSharedList } from "./share.js";
 import { forgetFeed, keepPosition, moveFeed, rememberPlayed } from "./library.js";
 import { parseRss } from "./rss.js";
-import { askCast, castControl, castView, fading, feedProxyPrefix, player, releaseFade, sounding, state } from "./session.js";
-import { syncTransport } from "./transport.js";
+import { askCast, castControl, castView, clearWaiting, fading, feedProxyPrefix, player, releaseFade, sounding, state } from "./session.js";
+import { keptStart, showStarting, syncTransport } from "./transport.js";
 import type { Episode, Podcast } from "./types.js";
 
 /** The publisher answered with an error, so the proxy is not asked. */
@@ -324,9 +324,11 @@ function episodeRow(feedUrl: string, episode: Episode): HTMLElement {
 
   const play = document.createElement("button");
   play.type = "button";
-  play.setAttribute("aria-label", `Play ${episode.title}`);
+  const starting = state.waitingUrl === episode.audioUrl;
+  play.setAttribute("aria-label", starting ? `Starting ${episode.title}` : `Play ${episode.title}`);
+  play.setAttribute("aria-busy", starting ? "true" : "false");
   const playingThis = state.track.kind === "episode" && state.track.url === episode.audioUrl && sounding(episode.audioUrl);
-  paint(play, playingThis && !fading ? icons.pause : icons.play);
+  paint(play, starting ? icons.wait : playingThis && !fading ? icons.pause : icons.play);
   play.addEventListener("click", () => {
     void onEpisode(episode);
   });
@@ -447,21 +449,38 @@ export async function onEpisode(episode: Episode): Promise<void> {
     log("information", `Paused ${episode.title}.`);
     return;
   }
-  await syncSharedList(true);
-  const at = state.positions.get(episode.audioUrl) ?? 0;
-  if (castView.connected && castView.url === episode.audioUrl && Math.abs(castView.currentTime - at) > 0.5) {
-    castControl()?.seekTo(at);
-  } else if (!castView.connected && player.duration > 0 && player.mediaUrl() === episode.audioUrl && Math.abs(player.currentTime - at) > 0.5) {
-    player.seek(at);
+  if (state.waitingUrl === episode.audioUrl) {
+    return;
   }
-  state.track = { kind: "episode", url: episode.audioUrl, title: episode.title };
+  const serial = showStarting({ kind: "episode", url: episode.audioUrl, title: episode.title });
   try {
+    await syncSharedList(true);
+    if (!keptStart(serial, episode.audioUrl)) {
+      return;
+    }
+    const at = state.positions.get(episode.audioUrl) ?? 0;
+    if (castView.connected && castView.url === episode.audioUrl && Math.abs(castView.currentTime - at) > 0.5) {
+      castControl()?.seekTo(at);
+    } else if (!castView.connected && player.duration > 0 && player.mediaUrl() === episode.audioUrl && Math.abs(player.currentTime - at) > 0.5) {
+      player.seek(at);
+    }
     if (!(await askCast(episode.audioUrl))) {
+      if (!keptStart(serial, episode.audioUrl)) {
+        return;
+      }
       await player.playEpisode(episode.audioUrl, state.positions.get(episode.audioUrl) ?? 0);
     }
+    if (!keptStart(serial, episode.audioUrl)) {
+      return;
+    }
+    clearWaiting(serial);
     log("information", `Playing ${episode.title}.`);
     log("debug", episode.audioUrl);
   } catch {
+    if (!keptStart(serial, episode.audioUrl)) {
+      return;
+    }
+    clearWaiting(serial);
     state.track = { kind: "none" };
     note("Could not play this episode.");
   }

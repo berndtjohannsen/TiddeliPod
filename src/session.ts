@@ -14,6 +14,8 @@ export interface State {
   openPodcastUrl: string;
   /** Episode audio URLs stored on this device. This step never fills the set. */
   downloaded: Set<string>;
+  /** Episode or channel just chosen, until its sound starts. Empty when nothing is starting. */
+  waitingUrl: string;
 }
 
 export const state: State = {
@@ -25,7 +27,30 @@ export const state: State = {
   seeking: false,
   openPodcastUrl: "",
   downloaded: new Set(),
+  waitingUrl: "",
 };
+
+/** Counts play requests so a newer choice replaces one that has not started. */
+let playSerial = 0;
+
+/** The chosen address shows a waiting mark until this start is replaced or finishes. */
+export function armWaiting(url: string): number {
+  playSerial += 1;
+  state.waitingUrl = url;
+  return playSerial;
+}
+
+/** True when no later play has been chosen. */
+export function waitingStill(serial: number): boolean {
+  return serial === playSerial;
+}
+
+/** Remove the waiting mark for the start that is still current. */
+export function clearWaiting(serial: number): void {
+  if (serial === playSerial) {
+    state.waitingUrl = "";
+  }
+}
 
 /** The audio element wrapper. Set once when the page starts. */
 export let player: Player;

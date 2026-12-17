@@ -4,8 +4,8 @@ import { log } from "./log.js";
 import { icons } from "./icons.js";
 import { syncSharedList } from "./share.js";
 import { forgetFeed, moveFeed } from "./library.js";
-import { askCast, castControl, fading, player, releaseFade, sounding, state } from "./session.js";
-import { syncTransport } from "./transport.js";
+import { askCast, castControl, clearWaiting, fading, player, releaseFade, sounding, state } from "./session.js";
+import { keptStart, showStarting, syncTransport } from "./transport.js";
 import type { Channel } from "./types.js";
 
 /** True while the channel rows show up and down instead of play and remove. */
@@ -54,9 +54,11 @@ export function drawChannels(): void {
 
     const play = document.createElement("button");
     play.type = "button";
-    play.setAttribute("aria-label", `Play ${channel.name}`);
+    const starting = state.waitingUrl === channel.url;
+    play.setAttribute("aria-label", starting ? `Starting ${channel.name}` : `Play ${channel.name}`);
+    play.setAttribute("aria-busy", starting ? "true" : "false");
     const playingThis = state.track.kind === "live" && state.track.url === channel.url && sounding(channel.url);
-    paint(play, playingThis && !fading ? icons.stop : icons.play);
+    paint(play, starting ? icons.wait : playingThis && !fading ? icons.stop : icons.play);
     play.addEventListener("click", () => {
       void onChannel(channel);
     });
@@ -130,16 +132,30 @@ export async function onChannel(channel: Channel): Promise<void> {
     castControl()?.stop();
     player.stopLive();
     log("information", `Stopped ${channel.name}.`);
-  } else {
-    await syncSharedList(true);
-    state.track = { kind: "live", url: channel.url, title: channel.name };
+  } else if (state.waitingUrl !== channel.url) {
+    const serial = showStarting({ kind: "live", url: channel.url, title: channel.name });
     try {
+      await syncSharedList(true);
+      if (!keptStart(serial, channel.url)) {
+        return;
+      }
       if (!(await askCast(channel.url))) {
+        if (!keptStart(serial, channel.url)) {
+          return;
+        }
         await player.startLive(channel.url);
       }
+      if (!keptStart(serial, channel.url)) {
+        return;
+      }
+      clearWaiting(serial);
       log("information", `Playing ${channel.name}.`);
       log("debug", channel.url);
     } catch {
+      if (!keptStart(serial, channel.url)) {
+        return;
+      }
+      clearWaiting(serial);
       state.track = { kind: "none" };
       note(`Could not start ${channel.name}.`);
     }

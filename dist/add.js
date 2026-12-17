@@ -126,7 +126,7 @@ function clearAddForm() {
     }
     syncPodcastAction();
 }
-/** The File tab starts at Download and Load. The file or address choice stays closed. */
+/** The Import/Export tab starts at Export and Import. The file or address choice stays closed. */
 function resetLoadChoice() {
     const load = document.querySelector("#listLoad");
     const choice = document.querySelector("#loadChoice");
@@ -138,7 +138,7 @@ function resetLoadChoice() {
     }
     setListError("");
 }
-/** Open the file or address choice. Load itself does not read anything yet. */
+/** Open the file or address choice. Import itself does not read anything yet. */
 function openLoadChoice() {
     const load = document.querySelector("#listLoad");
     const choice = document.querySelector("#loadChoice");
@@ -210,13 +210,42 @@ function submitAdd(event) {
     }
     note(`Added ${name}.`);
 }
-/** Save the current podcasts and channels as tiddelipod.json. Played marks and positions stay out. */
-function downloadConfig() {
-    const blob = new Blob([`${JSON.stringify(exportList(), null, 2)}\n`], { type: "application/json" });
-    const url = URL.createObjectURL(blob);
+/** Write the list out. A phone opens the share sheet when the browser can share the file. */
+async function exportListFile() {
+    const file = new File([`${JSON.stringify(exportList(), null, 2)}\n`], "tiddelipod.json", { type: "application/json" });
+    if (phoneCanShare(file)) {
+        try {
+            await navigator.share({ files: [file], title: "TiddeliPod" });
+            return;
+        }
+        catch (error) {
+            // Closing the sheet is a choice. Any other failure saves the file instead.
+            if (error instanceof DOMException && error.name === "AbortError") {
+                return;
+            }
+        }
+    }
+    saveListFile(file);
+}
+/** A phone whose browser can hand the list file to another app. */
+function phoneCanShare(file) {
+    const phone = window.matchMedia("(hover: none) and (pointer: coarse)").matches;
+    if (!phone || typeof navigator.share !== "function" || typeof navigator.canShare !== "function") {
+        return false;
+    }
+    try {
+        return navigator.canShare({ files: [file] });
+    }
+    catch {
+        return false;
+    }
+}
+/** Ask the browser to save tiddelipod.json. Played marks and positions stay out. */
+function saveListFile(file) {
+    const url = URL.createObjectURL(file);
     const link = document.createElement("a");
     link.href = url;
-    link.download = "tiddelipod.json";
+    link.download = file.name;
     document.body.append(link);
     link.click();
     link.remove();
@@ -287,26 +316,42 @@ async function readList(url) {
         return null;
     }
 }
-/** Show the result of a load and fetch any new podcasts. */
+/** Show the result of a load and fetch any new podcasts. The list already here stays. */
 async function finishImport(result) {
+    const line = importNote(result);
     if (result.added === 0) {
-        setListError("Those are already in the list.");
+        setListError(line);
         return;
     }
     drawChannels();
     drawPodcasts();
     hideAdd();
-    note(importNote(result.added, result.skipped));
+    note(line);
     await Promise.all(result.podcasts.map((url) => refreshPodcast(url)));
 }
-/** A short line for how many entries were added and how many were already listed. */
-function importNote(added, skipped) {
-    const addedLine = added === 1 ? "Added 1." : `Added ${added}.`;
-    if (skipped === 0) {
-        return addedLine;
+/** A short line for what was added, and what was already in the list. */
+function importNote(result) {
+    const added = [];
+    if (result.addedPodcasts === 1) {
+        added.push("1 podcast");
     }
-    const skippedLine = skipped === 1 ? "1 was already in the list." : `${skipped} were already in the list.`;
-    return `${addedLine} ${skippedLine}`;
+    else if (result.addedPodcasts > 1) {
+        added.push(`${result.addedPodcasts} podcasts`);
+    }
+    if (result.addedChannels === 1) {
+        added.push("1 channel");
+    }
+    else if (result.addedChannels > 1) {
+        added.push(`${result.addedChannels} channels`);
+    }
+    let line = added.length === 0 ? "Nothing new." : `Added ${added.join(" and ")}.`;
+    if (result.skipped === 1) {
+        line += " 1 was already in the list.";
+    }
+    else if (result.skipped > 1) {
+        line += ` ${result.skipped} were already in the list.`;
+    }
+    return line;
 }
 /** Wire the add screen. A new item is written to the library file. */
 export function wireAdd() {
@@ -337,7 +382,7 @@ export function wireAdd() {
         resetLoadChoice();
     });
     document.querySelector("#configDownload")?.addEventListener("click", () => {
-        downloadConfig();
+        void exportListFile();
     });
     document.querySelector("#addForm")?.addEventListener("submit", (event) => {
         submitAdd(event);

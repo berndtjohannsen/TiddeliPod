@@ -8,7 +8,26 @@ export const state = {
     seeking: false,
     openPodcastUrl: "",
     downloaded: new Set(),
+    waitingUrl: "",
 };
+/** Counts play requests so a newer choice replaces one that has not started. */
+let playSerial = 0;
+/** The chosen address shows a waiting mark until this start is replaced or finishes. */
+export function armWaiting(url) {
+    playSerial += 1;
+    state.waitingUrl = url;
+    return playSerial;
+}
+/** True when no later play has been chosen. */
+export function waitingStill(serial) {
+    return serial === playSerial;
+}
+/** Remove the waiting mark for the start that is still current. */
+export function clearWaiting(serial) {
+    if (serial === playSerial) {
+        state.waitingUrl = "";
+    }
+}
 /** The audio element wrapper. Set once when the page starts. */
 export let player;
 /** Remember the player created at startup. */

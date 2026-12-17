@@ -9,6 +9,8 @@ export const icons = {
     /** Alarm clock. Starts or shows the sleep timer. */
     sleep: svg(`<circle cx="12" cy="13" r="7"/><path d="M12 13V9.5"/><path d="M12 13 14.6 14.4"/><path d="M6 4.2 3.5 6.7"/><path d="M18 4.2 20.5 6.7"/><path d="M6.5 19.2 4.8 21"/><path d="M17.5 19.2 19.2 21"/>`),
     play: svg(`<path d="M8 5v14l11-7z"/>`),
+    /** Open ring. Spins while a chosen episode or channel has not started. */
+    wait: `<svg class="wait" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5a8.5 8.5 0 1 1-6.6 3.1" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>`,
     pause: svg(`<path d="M6 5h4v14H6zm8 0h4v14h-4z"/>`),
     stop: svg(`<path d="M6 6h12v12H6z"/>`),
     info: svg(`<circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M11 10h2v7h-2zm0-4h2v2h-2z"/>`),
