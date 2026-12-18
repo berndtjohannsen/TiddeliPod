@@ -1,5 +1,6 @@
-/** OneDrive or Dropbox keeps the list. The one connected last is the one that is read and written. */
+/** OneDrive, Dropbox, or Google Drive keeps the list. The one connected last is the one that is read and written. */
 import { dropboxChosen, dropboxFollowsLibrary, publishDropbox, publishDropboxConfig, syncDropbox } from "./dropbox.js";
+import { googleChosen, googleFollowsLibrary, publishGoogle, publishGoogleConfig, syncGoogle } from "./google.js";
 import { setSharedPublish } from "./library.js";
 import { oneDriveChosen, oneDriveFollowsLibrary, publishOneDrive, publishOneDriveConfig, syncOneDrive } from "./onedrive.js";
 import { setSharedConfigPublish } from "./session.js";
@@ -9,21 +10,25 @@ const cloudKey = "tiddelipod-shared-cloud";
 export function sharedCloudKind() {
     const prefer = localStorage.getItem(cloudKey);
     const dropbox = dropboxChosen();
-    const drive = oneDriveChosen();
+    const onedrive = oneDriveChosen();
+    const google = googleChosen();
     if (prefer === "dropbox" && dropbox) {
         return "dropbox";
     }
-    if (prefer === "onedrive" && drive) {
+    if (prefer === "onedrive" && onedrive) {
         return "onedrive";
     }
-    if (drive && !dropbox) {
+    if (prefer === "google" && google) {
+        return "google";
+    }
+    if (onedrive) {
         return "onedrive";
     }
-    if (dropbox && !drive) {
+    if (dropbox) {
         return "dropbox";
     }
-    if (drive) {
-        return "onedrive";
+    if (google) {
+        return "google";
     }
     return "";
 }
@@ -39,6 +44,9 @@ export function syncSharedList(force = false) {
     }
     if (cloud === "onedrive") {
         return syncOneDrive(force);
+    }
+    if (cloud === "google") {
+        return syncGoogle(force);
     }
     return Promise.resolve(true);
 }
@@ -84,6 +92,7 @@ export function setSharedArrived(handler) {
 export function sharedListFollowsLibrary() {
     oneDriveFollowsLibrary();
     dropboxFollowsLibrary();
+    googleFollowsLibrary();
     forgetSavedFolder();
 }
 /** Notice a newer file when the player is shown again. */
@@ -114,6 +123,10 @@ async function publishSharedConfig() {
     }
     if (cloud === "onedrive") {
         await publishOneDriveConfig();
+        return;
+    }
+    if (cloud === "google") {
+        await publishGoogleConfig();
     }
 }
 /** Saves publish the list here. The connected cloud is the shared file. */
@@ -124,6 +137,9 @@ async function publishSharedList() {
     }
     if (cloud === "onedrive") {
         return publishOneDrive();
+    }
+    if (cloud === "google") {
+        return publishGoogle();
     }
     return "";
 }

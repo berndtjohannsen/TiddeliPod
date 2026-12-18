@@ -1,5 +1,6 @@
-/** Settings. Playback choices stay on this device. OneDrive and Dropbox keep the list. */
+/** Settings. Playback choices stay on this device. OneDrive, Dropbox, and Google Drive keep the list. */
 import { beginDropbox, disconnectDropbox, dropboxAppKey, dropboxState, rememberDropboxAppKey, } from "./dropbox.js";
+import { beginGoogle, disconnectGoogle, googleState } from "./google.js";
 import { log, paintLog, wireLog } from "./log.js";
 import { beginOneDrive, disconnectOneDrive, oneDriveState } from "./onedrive.js";
 import { sharedCloudKind } from "./share.js";
@@ -44,13 +45,29 @@ function disconnectDrive() {
     disconnectOneDrive();
     paintOneDrive();
     paintDropbox();
+    paintGoogle();
     log("information", "OneDrive is disconnected.");
 }
-/** Mark the shared profile that is in use. Neither is marked until one is connected. */
+/** The status line when this card is connected and another share is keeping the list. */
+function keepingLine() {
+    const kind = sharedCloudKind();
+    if (kind === "dropbox") {
+        return "Connected. Dropbox is keeping the list.";
+    }
+    if (kind === "google") {
+        return "Connected. Google Drive is keeping the list.";
+    }
+    if (kind === "onedrive") {
+        return "Connected. OneDrive is keeping the list.";
+    }
+    return "Connected.";
+}
+/** Mark the shared profile that is in use. None is marked until one is connected. */
 function paintShareActive() {
     const kind = sharedCloudKind();
     markShare("#shareOneDrive", kind === "onedrive");
     markShare("#shareDropbox", kind === "dropbox");
+    markShare("#shareGoogle", kind === "google");
 }
 /** The marked card is the option in use. */
 function markShare(id, active) {
@@ -78,7 +95,7 @@ function paintOneDrive() {
             status.textContent = "Connect OneDrive again to keep sharing.";
         }
         else if (view.connected && sharedCloudKind() !== "onedrive") {
-            status.textContent = "Connected. Dropbox is keeping the list.";
+            status.textContent = keepingLine();
         }
         else if (view.connected) {
             status.textContent = "The list is in OneDrive.";
@@ -117,6 +134,7 @@ function disconnectBox() {
     disconnectDropbox();
     paintDropbox();
     paintOneDrive();
+    paintGoogle();
     log("information", "Dropbox is disconnected.");
 }
 /** Show the saved app key and whether this device is using Dropbox. */
@@ -135,7 +153,7 @@ function paintDropbox() {
             status.textContent = "Connect Dropbox again to keep sharing.";
         }
         else if (view.connected && sharedCloudKind() !== "dropbox") {
-            status.textContent = "Connected. OneDrive is keeping the list.";
+            status.textContent = keepingLine();
         }
         else if (view.connected) {
             status.textContent = "The list is in Dropbox.";
@@ -147,6 +165,58 @@ function paintDropbox() {
     if (connect) {
         connect.hidden = view.connected;
         connect.textContent = view.needsConnect ? "Connect again" : "Connect Dropbox";
+    }
+    if (disconnect) {
+        disconnect.hidden = !view.connected && !view.needsConnect;
+    }
+}
+/** Open Google's page so this device can use the Google Drive list. */
+async function connectGoogle() {
+    const result = await beginGoogle();
+    if (result === "unready") {
+        log("information", "Google Drive is not set up in this copy of the player.");
+        paintGoogle();
+        return;
+    }
+    if (result === "failed") {
+        log("information", "Google Drive could not be opened.");
+    }
+}
+/** Forget Google Drive on this device. The file in Google Drive is left as it is. */
+function disconnectGoogleDrive() {
+    disconnectGoogle();
+    paintGoogle();
+    paintOneDrive();
+    paintDropbox();
+    log("information", "Google Drive is disconnected.");
+}
+/** Show whether this device is using Google Drive. */
+function paintGoogle() {
+    const status = document.querySelector("#googleStatus");
+    const connect = document.querySelector("#connectGoogle");
+    const disconnect = document.querySelector("#disconnectGoogle");
+    const view = googleState();
+    paintShareActive();
+    if (status) {
+        if (!view.ready) {
+            status.textContent = "Google Drive is not set up in this copy of the player.";
+        }
+        else if (view.needsConnect) {
+            status.textContent = "Connect Google Drive again to keep sharing.";
+        }
+        else if (view.connected && sharedCloudKind() !== "google") {
+            status.textContent = keepingLine();
+        }
+        else if (view.connected) {
+            status.textContent = "The list is in Google Drive.";
+        }
+        else {
+            status.textContent = "Not connected.";
+        }
+    }
+    if (connect) {
+        connect.hidden = view.connected;
+        connect.textContent = view.needsConnect ? "Connect again" : "Connect Google Drive";
     }
     if (disconnect) {
         disconnect.hidden = !view.connected && !view.needsConnect;
@@ -193,6 +263,7 @@ export function showSettings() {
     paintFeedProxy();
     paintOneDrive();
     paintDropbox();
+    paintGoogle();
     paintLog();
 }
 /** Open or close the credits list under its button. */
@@ -222,6 +293,7 @@ export function wireSettings() {
     paintFeedProxy();
     paintOneDrive();
     paintDropbox();
+    paintGoogle();
     setSharedConfigApplied(() => {
         paintContinue();
         paintFeedProxy();
@@ -273,6 +345,7 @@ export function wireSettings() {
         }
         paintDropbox();
         paintOneDrive();
+        paintGoogle();
         log("information", dropboxAppKey() === "" ? "Dropbox needs an app key." : "The Dropbox app key is saved on this device.");
     });
     document.querySelector("#connectDropbox")?.addEventListener("click", () => {
@@ -280,6 +353,12 @@ export function wireSettings() {
     });
     document.querySelector("#disconnectDropbox")?.addEventListener("click", () => {
         disconnectBox();
+    });
+    document.querySelector("#connectGoogle")?.addEventListener("click", () => {
+        void connectGoogle();
+    });
+    document.querySelector("#disconnectGoogle")?.addEventListener("click", () => {
+        disconnectGoogleDrive();
     });
     wireLog();
 }

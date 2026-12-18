@@ -254,7 +254,9 @@ body {
 #connectOneDrive[hidden],
 #disconnectOneDrive[hidden],
 #connectDropbox[hidden],
-#disconnectDropbox[hidden] {
+#disconnectDropbox[hidden],
+#connectGoogle[hidden],
+#disconnectGoogle[hidden] {
   display: none;
 }
 

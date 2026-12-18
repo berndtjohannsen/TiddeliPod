@@ -18,7 +18,7 @@ let unsaved = false;
 let saveTimer = 0;
 /** This tab has handed the player to another window and must not write over it. */
 let parked = false;
-/** Writes OneDrive or Dropbox when one is in use. Empty when that write worked or neither is connected. */
+/** Writes the connected cloud when one is in use. Empty when that write worked or none is connected. */
 let publishShared = async () => "";
 /** The share code registers this. A page with no cloud leaves it unused. */
 export function setSharedPublish(publish) {

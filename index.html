@@ -302,8 +302,9 @@
         <input id="feedProxy" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://" aria-labelledby="feedProxyName">
       </label>
       <p class="log-hint">When the browser blocks a feed, the player uses the proxy shipped with this copy. Paste another address here to replace it. Clear the field to use the shipped proxy again. A replacement is kept with the shared list.</p>
-      <!-- OneDrive or Dropbox shares the profile. Neither is shown as a local-only choice. -->
+      <!-- OneDrive, Dropbox, or Google Drive shares the profile. None is shown as a local-only choice. -->
       <h3 class="settings-name">Shared profile</h3>
+      <p class="log-hint">File sharing is experimental.</p>
       <p class="log-hint">A shared profile keeps the same podcasts, channels, listening place, and played marks on a phone and in another browser. The one in use is marked.</p>
       <div class="share-choices">
         <div id="shareOneDrive" class="share-choice">
@@ -326,6 +327,15 @@
             <button id="disconnectDropbox" type="button" hidden>Disconnect</button>
           </div>
           <p class="log-hint">Keeps the shared profile for a phone and another browser. The file is tiddelipod.json in your Dropbox app folder. Paste the app key from your own Dropbox app. This page's address must be registered on that app. No secret is used.</p>
+        </div>
+        <div id="shareGoogle" class="share-choice">
+          <p class="share-title"><span>Google Drive</span><span class="share-use" hidden>In use</span></p>
+          <p id="googleStatus" class="log-hint">Not connected.</p>
+          <div class="kind">
+            <button id="connectGoogle" type="button">Connect Google Drive</button>
+            <button id="disconnectGoogle" type="button" hidden>Disconnect</button>
+          </div>
+          <p class="log-hint">Keeps the shared profile for a phone and another browser. The file is tiddelipod.json in Google Drive's app folder, which only this player can see. The client id for this copy is in google.json. This page's address must be registered on that Google app. No secret is used.</p>
         </div>
       </div>
       <h3 class="settings-name log-name">
@@ -367,6 +377,10 @@
         <li>
           <a href="https://www.dropbox.com/developers/documentation" target="_blank" rel="noopener">Dropbox API</a>
           <span>The Dropbox list file uses Dropbox's service.</span>
+        </li>
+        <li>
+          <a href="https://developers.google.com/drive" target="_blank" rel="noopener">Google Drive API</a>
+          <span>Google Drive sign-in and the list file use Google's service.</span>
         </li>
         <li>
           <a href="https://proxy.cors.dev/" target="_blank" rel="noopener">proxy.cors.dev</a>

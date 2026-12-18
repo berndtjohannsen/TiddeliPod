@@ -396,7 +396,7 @@ function writeDeviceSettings(): void {
   }
 }
 
-/** Writes the shared choices when OneDrive or Dropbox is in use. */
+/** Writes the shared choices when a cloud is in use. */
 let publishSharedConfig: () => Promise<void> = async () => {};
 
 /** Told when a newer choices file has been taken into this player. */

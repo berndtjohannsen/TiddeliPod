@@ -303,7 +303,7 @@ function writeDeviceSettings() {
         // A full browser store should not stop playback.
     }
 }
-/** Writes the shared choices when OneDrive or Dropbox is in use. */
+/** Writes the shared choices when a cloud is in use. */
 let publishSharedConfig = async () => { };
 /** Told when a newer choices file has been taken into this player. */
 let configApplied = () => { };

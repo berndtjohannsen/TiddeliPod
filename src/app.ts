@@ -8,6 +8,7 @@ import { clock } from "./format.js";
 import { icons } from "./icons.js";
 import { setSharedArrived, sharedListFollowsLibrary, syncSharedList, syncSharedListAtStart, watchSharedList } from "./share.js";
 import { prepareDropbox, setDropboxAdopted } from "./dropbox.js";
+import { prepareGoogle, setGoogleAdopted } from "./google.js";
 import { prepareOneDrive, setOneDriveAdopted } from "./onedrive.js";
 import { keepPosition, loadLibrary, notePosition, rememberPlayed, watchLibrary } from "./library.js";
 import { Player } from "./player.js";
@@ -248,6 +249,7 @@ export async function start(): Promise<void> {
   wirePodcastReorder();
   await prepareOneDrive();
   await prepareDropbox();
+  await prepareGoogle();
   await readShippedProxy();
   wireSettings();
   wireSpeakers(closeSleepMenu);
@@ -334,6 +336,7 @@ export async function start(): Promise<void> {
   };
   setOneDriveAdopted(onSharedList);
   setDropboxAdopted(onSharedList);
+  setGoogleAdopted(onSharedList);
   try {
     await loadLibrary();
   } catch {
