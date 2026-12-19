@@ -52,6 +52,9 @@ export function drawChannels() {
         play.setAttribute("aria-label", starting ? `Starting ${channel.name}` : `Play ${channel.name}`);
         play.setAttribute("aria-busy", starting ? "true" : "false");
         const playingThis = state.track.kind === "live" && state.track.url === channel.url && sounding(channel.url);
+        if (playingThis) {
+            row.classList.add("playing");
+        }
         paint(play, starting ? icons.wait : playingThis && !fading ? icons.stop : icons.play);
         play.addEventListener("click", () => {
             void onChannel(channel);

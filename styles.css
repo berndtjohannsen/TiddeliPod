@@ -159,8 +159,42 @@ body {
 }
 
 #addBack svg,
-#settingsBack svg {
+#settingsBack svg,
+#helpBack svg {
   transform: rotate(180deg);
+}
+
+/* The help mark is a drawn question mark. The dot stays filled. */
+#help svg circle:last-child {
+  fill: currentColor;
+  stroke: none;
+}
+
+/* Help text from help.md. */
+.help-body h3,
+.help-body h4 {
+  margin: 16px 0 8px;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.help-body h3:first-child,
+.help-body h4:first-child {
+  margin-top: 4px;
+}
+
+.help-body p,
+.help-body ul,
+.help-body ol {
+  margin: 0 0 10px;
+}
+
+.help-body li {
+  margin: 0 0 4px;
+}
+
+.help-body a {
+  color: var(--accent);
 }
 
 /* A group of settings. Dark and the same size as the list headings, so it is not another gray hint. */
@@ -818,11 +852,90 @@ button.brand-mark img {
   margin: 0 0 4px;
 }
 
+.now-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.now-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
 .now-title {
   flex: 1;
   min-width: 0;
   margin: 0;
   font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Bars beside the title. They move only while sound is playing. */
+.playing-bars[hidden] {
+  display: none;
+}
+
+.playing-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 14px;
+  flex: 0 0 auto;
+}
+
+.playing-bars span {
+  width: 3px;
+  height: 100%;
+  background: var(--accent);
+  border-radius: 1px;
+  transform-origin: bottom;
+  animation: playing-bar 0.9s ease-in-out infinite;
+}
+
+.playing-bars span:nth-child(2) {
+  animation-delay: 0.15s;
+}
+
+.playing-bars span:nth-child(3) {
+  animation-delay: 0.3s;
+}
+
+/* Paused: the bars stay, and they do not move. */
+.playing-bars.is-still span {
+  animation: none;
+}
+
+.playing-bars.is-still span:nth-child(1) {
+  height: 6px;
+}
+
+.playing-bars.is-still span:nth-child(2) {
+  height: 12px;
+}
+
+.playing-bars.is-still span:nth-child(3) {
+  height: 8px;
+}
+
+@keyframes playing-bar {
+  0%,
+  100% {
+    transform: scaleY(0.35);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+/* The Chromecast the sound is coming from. */
+.cast-device {
+  margin: 2px 0 0;
+  color: var(--muted);
+  font-size: 0.85rem;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1044,11 +1157,15 @@ button svg.wait {
   button svg.wait {
     animation: none;
   }
+  .playing-bars span {
+    animation: none;
+  }
 }
 
 /* The pop-out mark and the sleep alarm are strokes. The other header icons are filled shapes. */
 #popout svg,
-#sleep svg {
+#sleep svg,
+#help svg {
   fill: none;
   stroke: currentColor;
   stroke-width: 2;
@@ -1114,6 +1231,12 @@ body.popped .screen {
 .name,
 .episode-title {
   font-weight: 600;
+}
+
+/* The row that is sounding uses the same blue as the play button. */
+.row.playing .name,
+.episode.playing .episode-title {
+  color: var(--accent);
 }
 
 .detail,
@@ -1210,15 +1333,6 @@ body.popped .screen {
 }
 
 .episode.played .played-mark {
-  color: var(--ink);
-}
-
-/* Download arrow. It changes to a check in the tray once the episode is stored. */
-.download {
-  color: var(--faint);
-}
-
-.download.stored {
   color: var(--ink);
 }
 

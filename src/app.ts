@@ -10,10 +10,10 @@ import { setSharedArrived, sharedListFollowsLibrary, syncSharedList, syncSharedL
 import { prepareDropbox, setDropboxAdopted } from "./dropbox.js";
 import { prepareGoogle, setGoogleAdopted } from "./google.js";
 import { prepareOneDrive, setOneDriveAdopted } from "./onedrive.js";
-import { keepPosition, loadLibrary, notePosition, rememberPlayed, watchLibrary } from "./library.js";
+import { applySavedNowPlaying, keepPosition, loadLibrary, notePosition, rememberPlayed, showSavedEpisode, watchLibrary } from "./library.js";
 import { Player } from "./player.js";
 import { drawPodcasts, episodeAfter, holdEpisode, onEpisode, paintEpisodeProgress, refreshAll, wirePodcastReorder } from "./podcasts.js";
-import { hideSettings, wireSettings } from "./settings.js";
+import { hideHelp, hideSettings, wireHelp, wireSettings } from "./settings.js";
 import { applyDarkTheme, askCast, audibleLevel, castControl, castView, fading, heardLevel, isMuted, jumpSeconds, noteAudible, player, readDefaultConfig, readDeviceSettings, readShippedProxy, releaseFade, rememberSpeed, rememberVolume, setMuted, setPlayer, state } from "./session.js";
 import { closeSleepMenu, wireSleep } from "./sleep.js";
 import { closeSpeakerMenu, wireSpeakers } from "./speakers.js";
@@ -73,6 +73,8 @@ export async function start(): Promise<void> {
   iconButton("add", icons.add);
   iconButton("addBack", icons.chevron);
   iconButton("settingsBack", icons.chevron);
+  iconButton("helpBack", icons.chevron);
+  iconButton("help", icons.help);
   iconButton("settings", icons.settings);
   iconButton("popout", icons.popout);
   wirePopout();
@@ -125,7 +127,7 @@ export async function start(): Promise<void> {
       return;
     }
     if (state.track.kind === "episode") {
-      void onEpisode({ title: state.track.title, audioUrl: state.track.url, published: "", duration: 0 });
+      void onEpisode({ title: state.track.title, audioUrl: state.track.url, published: "", duration: 0, description: "", link: "" });
     } else if (state.track.kind === "live") {
       void onChannel({ name: state.track.title, url: state.track.url, description: "" });
     }
@@ -240,6 +242,7 @@ export async function start(): Promise<void> {
   document.querySelector("#home")?.addEventListener("click", () => {
     hideAdd();
     hideSettings();
+    hideHelp();
     closeInfo();
     closeConfirm();
     closeSpeakerMenu();
@@ -252,6 +255,7 @@ export async function start(): Promise<void> {
   await prepareGoogle();
   await readShippedProxy();
   wireSettings();
+  wireHelp();
   wireSpeakers(closeSleepMenu);
   wireChromecast();
   wireDialogs();
@@ -306,8 +310,12 @@ export async function start(): Promise<void> {
   watchSharedList();
   watchAppUpdate(soundingNow);
   const onSharedList = async (podcastsChanged: boolean) => {
+    const quiet = player.paused || state.track.kind === "none";
+    /* A newer list also carries the play choice. Sound that is already going is left alone. */
+    if (quiet) {
+      applySavedNowPlaying();
+    }
     const track = state.track;
-    const quiet = player.paused || track.kind === "none";
     if (quiet && track.kind === "live" && !state.channels.some((channel) => channel.url === track.url)) {
       player.stopLive();
       state.track = { kind: "none" };
@@ -317,7 +325,8 @@ export async function start(): Promise<void> {
         podcast.episodes.some((episode) => episode.audioUrl === track.url)
       );
       const marked = state.positions.has(track.url) || state.played.has(track.url);
-      if (!listed && !marked) {
+      const feedsRead = state.podcasts.some((podcast) => podcast.episodes.length > 0 || podcast.error !== "");
+      if (feedsRead && !listed && !marked) {
         player.stopLive();
         state.track = { kind: "none" };
       } else if (player.duration > 0 && player.mediaUrl() === track.url && state.waitingUrl !== track.url) {
@@ -329,6 +338,9 @@ export async function start(): Promise<void> {
     }
     if (podcastsChanged) {
       await refreshAll();
+    }
+    if (quiet) {
+      showSavedEpisode();
     }
     drawChannels();
     drawPodcasts();
@@ -362,10 +374,14 @@ export async function start(): Promise<void> {
     setLine("#note", "");
   }
 
+  applySavedNowPlaying();
   syncTransport();
   drawChannels();
   drawPodcasts();
   await resumePopout();
 
   await refreshAll();
+  showSavedEpisode();
+  syncTransport();
+  drawPodcasts();
 }

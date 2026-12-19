@@ -1,6 +1,6 @@
 import { drawChannels } from "./channels.js";
 import { failureReason, log } from "./log.js";
-import { askRemove, showInfo } from "./dialogs.js";
+import { askRemove, showEpisode, showInfo } from "./dialogs.js";
 import { focusMove, moveButtons, note, paint, paintReorder } from "./dom.js";
 import { episodeSummary, emptyPodcast, hostOf, playedOf, published } from "./format.js";
 import { icons } from "./icons.js";
@@ -293,7 +293,7 @@ function togglePodcast(url) {
     state.openPodcastUrl = state.openPodcastUrl === url ? "" : url;
     drawPodcasts();
 }
-/** One episode line: play, title, date, played mark, download box. */
+/** One episode line: play, title, date, played mark, and the episode text. */
 function episodeRow(feedUrl, episode) {
     const row = document.createElement("div");
     row.className = "episode";
@@ -306,6 +306,9 @@ function episodeRow(feedUrl, episode) {
     play.setAttribute("aria-label", starting ? `Starting ${episode.title}` : `Play ${episode.title}`);
     play.setAttribute("aria-busy", starting ? "true" : "false");
     const playingThis = state.track.kind === "episode" && state.track.url === episode.audioUrl && sounding(episode.audioUrl);
+    if (playingThis) {
+        row.classList.add("playing");
+    }
     paint(play, starting ? icons.wait : playingThis && !fading ? icons.pause : icons.play);
     play.addEventListener("click", () => {
         void onEpisode(episode);
@@ -343,16 +346,14 @@ function episodeRow(feedUrl, episode) {
         rememberPlayed(feedUrl, episode.audioUrl, heardNow);
         drawPodcasts();
     });
-    const stored = state.downloaded.has(episode.audioUrl);
-    const download = document.createElement("button");
-    download.type = "button";
-    download.className = stored ? "download stored" : "download";
-    download.setAttribute("aria-label", stored ? `Remove download of ${episode.title}` : `Download ${episode.title}`);
-    paint(download, stored ? icons.downloaded : icons.download);
-    download.addEventListener("click", () => {
-        note("Download is not part of this first step.");
+    const info = document.createElement("button");
+    info.type = "button";
+    info.setAttribute("aria-label", `About ${episode.title}`);
+    paint(info, icons.info);
+    info.addEventListener("click", () => {
+        showEpisode(episode);
     });
-    actions.append(played, download);
+    actions.append(played, info);
     row.append(play, text, actions);
     return row;
 }

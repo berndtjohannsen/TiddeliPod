@@ -14,6 +14,8 @@ export const icons = {
     pause: svg(`<path d="M6 5h4v14H6zm8 0h4v14h-4z"/>`),
     stop: svg(`<path d="M6 6h12v12H6z"/>`),
     info: svg(`<circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M11 10h2v7h-2zm0-4h2v2h-2z"/>`),
+    /** Question mark. Opens the help text. */
+    help: svg(`<circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9.5 9.4a2.6 2.6 0 1 1 3.6 2.4c-.9.4-1.5 1.1-1.5 2.1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="17.2" r="1.15"/>`),
     close: svg(`<path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2"/>`),
     /** Empty check. Marks an episode that has not been played. */
     unplayed: svg(`<path d="M5 12.5 9.5 17 19 7.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>`),

@@ -1,5 +1,5 @@
 import { descriptionFragment, readableDescription } from "./format.js";
-import type { Podcast } from "./types.js";
+import type { Episode, Podcast } from "./types.js";
 
 /** The removal that is waiting for a yes. */
 let pendingRemove: (() => void) | null = null;
@@ -60,6 +60,11 @@ export function showAbout(title: string, description: string, link = ""): void {
 /** Open the description panel for a podcast. */
 export function showInfo(podcast: Podcast): void {
   showAbout(podcast.title, podcast.description, podcast.link);
+}
+
+/** Open the description panel for one episode. */
+export function showEpisode(episode: Episode): void {
+  showAbout(episode.title, episode.description, episode.link);
 }
 
 /** Wire the confirm and info popups. Backdrop, Cancel, and Escape leave the list as it is. */

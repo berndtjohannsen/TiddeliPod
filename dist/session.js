@@ -246,6 +246,8 @@ function loadDeviceSettings() {
 /** What the connected Chromecast device is doing. The laptop player stays separate. */
 export const castView = {
     connected: false,
+    /** The name the user gave the device. Empty when none is connected. */
+    device: "",
     url: "",
     paused: true,
     currentTime: 0,

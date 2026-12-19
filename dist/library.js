@@ -1,6 +1,7 @@
 import { note } from "./dom.js";
 import { failureReason, log } from "./log.js";
 import { emptyPodcast } from "./format.js";
+import { isLive, isRecord, isRss, readFeeds, readListDescription, readNowPlaying } from "./library-file.js";
 import { state } from "./session.js";
 /** The starting list. A local server can also write this file. */
 const libraryUrl = "tiddelipod.json";
@@ -8,6 +9,10 @@ const libraryUrl = "tiddelipod.json";
 const storedKey = "tiddelipod-library";
 /** Feeds last read from the file, in file order. */
 let feeds = [];
+/** The saved play choice. Null when the player is aimed at nothing. */
+let nowPlaying = null;
+/** False until the list has been read, so an early paint cannot erase the saved choice. */
+let libraryReady = false;
 /** Text that describes this list when the file is shared. Empty until it is set. */
 let listDescription = "";
 /** A later save is waiting for the one already being written. */
@@ -48,6 +53,7 @@ export async function loadLibrary() {
     const stored = readStoredLibrary();
     if (stored) {
         applyLibrary(stored);
+        libraryReady = true;
         return;
     }
     const response = await fetch(libraryUrl, { cache: "no-store" });
@@ -56,6 +62,7 @@ export async function loadLibrary() {
     }
     applyLibrary(await response.json());
     storeLibrary();
+    libraryReady = true;
 }
 /** Copy a library object into the lists, played marks, and positions. */
 function applyLibrary(data) {
@@ -69,6 +76,7 @@ function applyLibrary(data) {
     state.podcasts = feeds.filter(isRss).map((feed) => emptyPodcast(feed.url));
     state.played = new Set(feeds.filter(isRss).flatMap((feed) => feed.playedEpisodes));
     state.positions = new Map(feeds.filter(isRss).flatMap((feed) => Object.entries(feed.playbackPositions)));
+    nowPlaying = readNowPlaying(data);
 }
 /** The current list for sharing: its description, podcasts, and channels, without played marks or positions. */
 export function exportList() {
@@ -257,9 +265,67 @@ export function adoptSharedFile(data) {
     if (state.openPodcastUrl !== "" && !state.podcasts.some((podcast) => podcast.url === state.openPodcastUrl)) {
         state.openPodcastUrl = "";
     }
+    nowPlaying = readNowPlaying(data);
+    libraryReady = true;
     libraryStoreDetail();
     void writeLibraryFile();
     return podcastsChanged;
+}
+/** Put the saved play choice on the player. Sound is not started. */
+export function applySavedNowPlaying() {
+    if (!nowPlaying) {
+        state.track = { kind: "none" };
+        return;
+    }
+    if (nowPlaying.kind === "live") {
+        const channel = state.channels.find((item) => item.url === nowPlaying?.url);
+        if (!channel) {
+            state.track = { kind: "none" };
+            return;
+        }
+        state.track = { kind: "live", url: channel.url, title: channel.name };
+        return;
+    }
+    state.track = { kind: "episode", url: nowPlaying.url, title: nowPlaying.title };
+}
+/** After the feeds are read, use the episode title and open that podcast. */
+export function showSavedEpisode() {
+    if (state.track.kind !== "episode") {
+        return;
+    }
+    const audioUrl = state.track.url;
+    for (const podcast of state.podcasts) {
+        const episode = podcast.episodes.find((item) => item.audioUrl === audioUrl);
+        if (!episode) {
+            continue;
+        }
+        state.track = { kind: "episode", url: audioUrl, title: episode.title };
+        if (state.openPodcastUrl === "") {
+            state.openPodcastUrl = podcast.url;
+        }
+        return;
+    }
+}
+/** Keep the player choice in the shared list. A choice that has not changed is not written again. */
+export function rememberNowPlaying() {
+    if (!libraryReady || parked) {
+        return;
+    }
+    const next = state.track.kind === "none"
+        ? null
+        : { kind: state.track.kind, url: state.track.url, title: state.track.title };
+    if (sameNowPlaying(nowPlaying, next)) {
+        return;
+    }
+    nowPlaying = next;
+    void saveNow();
+}
+/** True when two saved choices are the same, including both being empty. */
+function sameNowPlaying(left, right) {
+    if (left === null || right === null) {
+        return left === right;
+    }
+    return left.kind === right.kind && left.url === right.url && left.title === right.title;
 }
 /** Store a whole-second position on the podcast that owns the episode. */
 function writePosition(audioUrl, seconds) {
@@ -379,77 +445,7 @@ async function writeLibraryFile() {
         return `The list file was not reached. ${failureReason(error)}`;
     }
 }
-/** The file body: list version, its description, and the feeds. */
+/** The file body: list version, its description, the play choice, and the feeds. */
 function libraryBody() {
-    return { version: "1.0", description: listDescription, feeds };
-}
-/** The list description, or nothing when the file has no usable one. */
-function readListDescription(data) {
-    if (!isRecord(data) || typeof data.description !== "string") {
-        return "";
-    }
-    return data.description.trim();
-}
-/** Feeds from a library file. Entries that are not a channel or a podcast are skipped. */
-function readFeeds(data) {
-    if (!isRecord(data) || !Array.isArray(data.feeds)) {
-        throw new Error("The library file could not be read.");
-    }
-    const next = [];
-    for (const item of data.feeds) {
-        const feed = readFeed(item);
-        if (feed && !next.some((known) => known.url === feed.url)) {
-            next.push(feed);
-        }
-    }
-    return next;
-}
-/** One feed entry, or nothing when the entry is not usable. */
-function readFeed(item) {
-    if (!isRecord(item) || typeof item.url !== "string" || item.url === "") {
-        return null;
-    }
-    if (item.type === "live") {
-        const name = typeof item.name === "string" && item.name !== "" ? item.name : item.url;
-        const description = typeof item.description === "string" ? item.description : "";
-        return { type: "live", name, url: item.url, description };
-    }
-    if (item.type === "rss") {
-        return {
-            type: "rss",
-            url: item.url,
-            playedEpisodes: readUrls(item.playedEpisodes),
-            playbackPositions: readPositions(item.playbackPositions),
-        };
-    }
-    return null;
-}
-/** Episode addresses from a played list. */
-function readUrls(value) {
-    if (!Array.isArray(value)) {
-        return [];
-    }
-    return value.filter((item) => typeof item === "string" && item !== "");
-}
-/** Whole-second positions from the file. */
-function readPositions(value) {
-    if (!isRecord(value)) {
-        return {};
-    }
-    const positions = {};
-    for (const [url, seconds] of Object.entries(value)) {
-        if (url !== "" && typeof seconds === "number" && Number.isFinite(seconds) && seconds >= 0) {
-            positions[url] = Math.floor(seconds);
-        }
-    }
-    return positions;
-}
-function isRss(feed) {
-    return feed.type === "rss";
-}
-function isLive(feed) {
-    return feed.type === "live";
-}
-function isRecord(value) {
-    return typeof value === "object" && value !== null;
+    return { version: "1.0", description: listDescription, nowPlaying, feeds };
 }

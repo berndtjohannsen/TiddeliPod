@@ -39,6 +39,10 @@ export function showAdd(): void {
   if (settings) {
     settings.hidden = true;
   }
+  const help = document.querySelector<HTMLElement>("#helpScreen");
+  if (help) {
+    help.hidden = true;
+  }
   const now = document.querySelector<HTMLElement>(".now");
   const lists = document.querySelector<HTMLElement>(".lists");
   const screen = document.querySelector<HTMLElement>("#addScreen");
@@ -56,13 +60,14 @@ export function showAdd(): void {
 /** Return from the add screen to the player and the lists. */
 export function hideAdd(): void {
   const settings = document.querySelector<HTMLElement>("#settingsScreen");
+  const help = document.querySelector<HTMLElement>("#helpScreen");
   const now = document.querySelector<HTMLElement>(".now");
   const lists = document.querySelector<HTMLElement>(".lists");
   const screen = document.querySelector<HTMLElement>("#addScreen");
   if (screen) {
     screen.hidden = true;
   }
-  if (settings && !settings.hidden) {
+  if ((settings && !settings.hidden) || (help && !help.hidden)) {
     return;
   }
   if (now) {

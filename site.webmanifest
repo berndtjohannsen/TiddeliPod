@@ -4,6 +4,9 @@
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
+  "launch_handler": {
+    "client_mode": "focus-existing"
+  },
   "theme_color": "#0d111d",
   "background_color": "#0d111d",
   "icons": [

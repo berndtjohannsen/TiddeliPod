@@ -209,6 +209,106 @@ export function aboutText(value: string): string {
   return text === "No description." ? "" : text;
 }
 
+/** An address the help page may open. Other schemes stay ordinary text. */
+function helpHref(raw: string): string {
+  const value = raw.trim();
+  if (value.startsWith("http://") || value.startsWith("https://")) {
+    return httpUrl(value);
+  }
+  if (value === "" || value.startsWith("//") || /^[a-z][a-z0-9+.-]*:/i.test(value)) {
+    return "";
+  }
+  return value;
+}
+
+/** Copy help text. Bold and links become marks. Everything else stays text. */
+function appendHelpText(parent: Element | DocumentFragment, text: string): void {
+  const pattern = /\*\*([^*]+)\*\*|\[([^\]]+)\]\(([^)]+)\)/g;
+  let last = 0;
+  for (const match of text.matchAll(pattern)) {
+    const start = match.index ?? 0;
+    if (start > last) {
+      parent.append(text.slice(last, start));
+    }
+    if (match[1]) {
+      const strong = document.createElement("strong");
+      strong.textContent = match[1];
+      parent.append(strong);
+    } else {
+      const href = helpHref(match[3] ?? "");
+      const label = match[2] ?? "";
+      if (href) {
+        parent.append(textLink(href, label || href));
+      } else {
+        parent.append(match[0]);
+      }
+    }
+    last = start + match[0].length;
+  }
+  if (last < text.length) {
+    parent.append(text.slice(last));
+  }
+}
+
+/** Turn the help file into headings, paragraphs, and lists. */
+export function renderHelp(markdown: string): DocumentFragment {
+  const fragment = document.createDocumentFragment();
+  const lines = markdown.replace(/\r\n/g, "\n").split("\n");
+  let paragraph: string[] = [];
+  let list: HTMLUListElement | HTMLOListElement | null = null;
+
+  const flushParagraph = (): void => {
+    if (paragraph.length === 0) {
+      return;
+    }
+    const block = document.createElement("p");
+    appendHelpText(block, paragraph.join(" "));
+    fragment.append(block);
+    paragraph = [];
+  };
+
+  const flushList = (): void => {
+    list = null;
+  };
+
+  for (const raw of lines) {
+    const line = raw.trim();
+    if (line === "") {
+      flushParagraph();
+      flushList();
+      continue;
+    }
+    const heading = /^(#{1,3})\s+(.+)$/.exec(line);
+    if (heading) {
+      flushParagraph();
+      flushList();
+      const level = heading[1].length === 1 ? "h3" : "h4";
+      const title = document.createElement(level);
+      appendHelpText(title, heading[2]);
+      fragment.append(title);
+      continue;
+    }
+    const bullet = /^[-*]\s+(.+)$/.exec(line);
+    const numbered = /^\d+\.\s+(.+)$/.exec(line);
+    if (bullet || numbered) {
+      flushParagraph();
+      const tag = bullet ? "ul" : "ol";
+      if (!list || list.tagName.toLowerCase() !== tag) {
+        list = document.createElement(tag);
+        fragment.append(list);
+      }
+      const item = document.createElement("li");
+      appendHelpText(item, (bullet ?? numbered)?.[1] ?? "");
+      list.append(item);
+      continue;
+    }
+    flushList();
+    paragraph.push(line);
+  }
+  flushParagraph();
+  return fragment;
+}
+
 /** The opening of a long description. Empty when the whole text already fits. */
 export function descriptionPreview(value: string, limit = 160): string {
   const flat = value.replace(/\s+/g, " ").trim();

@@ -101,9 +101,32 @@ async function loadOnCast(url, title, live, offset) {
         return true;
     }
     holdLocal();
-    note("Playing through Chromecast.");
+    note(playingThrough());
     mirrorRemote();
     return true;
+}
+/** The device name, or Chromecast when the session did not give one. */
+function castLabel() {
+    return castView.device === "" ? "Chromecast" : castView.device;
+}
+/** The line that names the device the sound is coming from. */
+function playingThrough() {
+    return `Playing through ${castLabel()}.`;
+}
+/** The name the user gave the connected device. Empty when the session has none. */
+function readCastDevice() {
+    const api = sender();
+    const device = api?.framework.CastContext.getInstance().getCurrentSession()?.getCastDevice();
+    const raw = typeof device?.friendlyName === "string" ? device.friendlyName : "";
+    if (raw === "") {
+        return "";
+    }
+    try {
+        return decodeURIComponent(raw).trim();
+    }
+    catch {
+        return raw.trim();
+    }
 }
 /** Send the chosen item when a device is already connected. */
 async function offerCast(url) {
@@ -129,12 +152,18 @@ function paintChromecast() {
         return;
     }
     const on = castView.connected;
+    const line = document.querySelector("#castDevice");
     button.setAttribute("aria-pressed", on ? "true" : "false");
-    button.setAttribute("aria-label", on ? "Playing through Chromecast" : "Play through Chromecast");
+    button.setAttribute("aria-label", on ? `Playing through ${castLabel()}` : "Play through Chromecast");
+    if (line) {
+        line.hidden = !on;
+        line.textContent = on ? playingThrough() : "";
+    }
 }
 /** A device was chosen. Move sound that is already playing, otherwise wait for a choice. */
 function onConnected() {
     castView.connected = true;
+    castView.device = readCastDevice();
     const level = heardLevel();
     if (remotePlayer && remoteController) {
         remotePlayer.volumeLevel = level;
@@ -150,12 +179,15 @@ function onConnected() {
         void offerCast(state.track.url);
         return;
     }
-    note("Chromecast is ready. Choose a channel or an episode.");
+    note(castView.device === ""
+        ? "Chromecast is ready. Choose a channel or an episode."
+        : `${castView.device} is ready. Choose a channel or an episode.`);
     syncTransport();
 }
 /** The device dropped. Playback here does not resume by itself. */
 function onDisconnected() {
     castView.connected = false;
+    castView.device = "";
     castView.url = "";
     castView.paused = true;
     castView.currentTime = 0;

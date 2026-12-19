@@ -6,6 +6,10 @@ function text(parent, selector) {
 function channelText(channel) {
     return text(channel, "description") || text(channel, "itunes\\:summary");
 }
+/** The episode text. The longer notes come first when the feed has them. */
+function itemText(item) {
+    return text(item, "content\\:encoded") || text(item, "description") || text(item, "itunes\\:summary");
+}
 /** Seconds from an itunes duration. Feeds use a number, mm:ss, or hh:mm:ss. */
 function durationSeconds(raw) {
     const value = raw.trim();
@@ -45,6 +49,8 @@ export function parseRss(xml) {
             audioUrl,
             published: text(item, "pubDate"),
             duration: durationSeconds(duration),
+            description: itemText(item),
+            link: text(item, "link"),
         });
     }
     return {

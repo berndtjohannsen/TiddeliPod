@@ -10,6 +10,7 @@ import { beginGoogle, disconnectGoogle, googleState } from "./google.js";
 import { log, paintLog, wireLog } from "./log.js";
 import { beginOneDrive, disconnectOneDrive, oneDriveState } from "./onedrive.js";
 import { sharedCloudKind } from "./share.js";
+import { renderHelp } from "./format.js";
 import { readDeviceSettings, rememberContinue, rememberDark, rememberFeedProxy, setSharedConfigApplied, shippedFeedProxy } from "./session.js";
 
 /** Show a replacement proxy. An empty field means this copy's shipped address. */
@@ -237,7 +238,8 @@ function paintGoogle(): void {
 function showMain(): void {
   const add = document.querySelector<HTMLElement>("#addScreen");
   const settings = document.querySelector<HTMLElement>("#settingsScreen");
-  if ((add && !add.hidden) || (settings && !settings.hidden)) {
+  const help = document.querySelector<HTMLElement>("#helpScreen");
+  if ((add && !add.hidden) || (settings && !settings.hidden) || (help && !help.hidden)) {
     return;
   }
   const now = document.querySelector<HTMLElement>(".now");
@@ -253,11 +255,15 @@ function showMain(): void {
 /** Open settings in place of the player and the lists. */
 export function showSettings(): void {
   const add = document.querySelector<HTMLElement>("#addScreen");
+  const help = document.querySelector<HTMLElement>("#helpScreen");
   const now = document.querySelector<HTMLElement>(".now");
   const lists = document.querySelector<HTMLElement>(".lists");
   const screen = document.querySelector<HTMLElement>("#settingsScreen");
   if (add) {
     add.hidden = true;
+  }
+  if (help) {
+    help.hidden = true;
   }
   if (now) {
     now.hidden = true;
@@ -299,6 +305,79 @@ export function hideSettings(): void {
     screen.hidden = true;
   }
   showMain();
+}
+
+/** A later help read replaces an earlier one that is still on its way. */
+let helpSerial = 0;
+
+/** Read help.md and show it. A failed read says so on the help screen. */
+async function loadHelp(): Promise<void> {
+  const body = document.querySelector<HTMLElement>("#helpBody");
+  if (!body) {
+    return;
+  }
+  const serial = ++helpSerial;
+  try {
+    const response = await fetch("help.md", { cache: "no-store" });
+    if (!response.ok) {
+      throw new Error("Help is missing.");
+    }
+    const text = await response.text();
+    if (serial !== helpSerial) {
+      return;
+    }
+    body.replaceChildren(renderHelp(text));
+  } catch {
+    if (serial !== helpSerial) {
+      return;
+    }
+    body.textContent = "Help could not be read.";
+  }
+}
+
+/** Open help in place of the player and the lists. */
+export function showHelp(): void {
+  const add = document.querySelector<HTMLElement>("#addScreen");
+  const settings = document.querySelector<HTMLElement>("#settingsScreen");
+  const now = document.querySelector<HTMLElement>(".now");
+  const lists = document.querySelector<HTMLElement>(".lists");
+  const screen = document.querySelector<HTMLElement>("#helpScreen");
+  if (add) {
+    add.hidden = true;
+  }
+  if (settings) {
+    settings.hidden = true;
+  }
+  if (now) {
+    now.hidden = true;
+  }
+  if (lists) {
+    lists.hidden = true;
+  }
+  if (screen) {
+    screen.hidden = false;
+    screen.scrollTop = 0;
+  }
+  void loadHelp();
+}
+
+/** Close help. The player returns when no other screen is open. */
+export function hideHelp(): void {
+  const screen = document.querySelector<HTMLElement>("#helpScreen");
+  if (screen) {
+    screen.hidden = true;
+  }
+  showMain();
+}
+
+/** Wire the help screen. The text comes from help.md each time it opens. */
+export function wireHelp(): void {
+  document.querySelector("#help")?.addEventListener("click", () => {
+    showHelp();
+  });
+  document.querySelector("#helpBack")?.addEventListener("click", () => {
+    hideHelp();
+  });
 }
 
 /** Wire the settings screen. */

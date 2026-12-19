@@ -12,6 +12,10 @@ export interface Episode {
   published: string;
   /** Length in seconds. Zero when the feed does not say. */
   duration: number;
+  /** The episode text from the feed. Empty when the feed has none. */
+  description: string;
+  /** The episode page. Empty when the feed has none. */
+  link: string;
 }
 
 /** A podcast after a fetch attempt. */

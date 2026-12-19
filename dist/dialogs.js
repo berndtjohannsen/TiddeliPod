@@ -55,6 +55,10 @@ export function showAbout(title, description, link = "") {
 export function showInfo(podcast) {
     showAbout(podcast.title, podcast.description, podcast.link);
 }
+/** Open the description panel for one episode. */
+export function showEpisode(episode) {
+    showAbout(episode.title, episode.description, episode.link);
+}
 /** Wire the confirm and info popups. Backdrop, Cancel, and Escape leave the list as it is. */
 export function wireDialogs() {
     document.querySelector("#infoClose")?.addEventListener("click", () => {

@@ -80,6 +80,8 @@
         <h1>TiddeliPod</h1>
       </div>
       <div class="top-actions">
+        <!-- Help stays quiet in the header. The text is help.md. -->
+        <button id="help" type="button" aria-label="Help"></button>
         <button id="add" type="button" aria-label="Add a podcast or channel"></button>
         <button id="settings" type="button" aria-label="Settings"></button>
         <!-- Windows only. Hidden again once the player is already in that window. -->
@@ -92,7 +94,15 @@
     <!-- Play buttons, with volume and speed on the same row. -->
     <section class="now" aria-label="Player">
       <div class="now-head">
-        <p id="nowPlaying" class="now-title">Nothing playing</p>
+        <div class="now-text">
+          <div class="now-line">
+            <p id="nowPlaying" class="now-title">Nothing playing</p>
+            <!-- Three bars move while sound is playing. They stop when it pauses. -->
+            <span id="playingBars" class="playing-bars" hidden aria-hidden="true"><span></span><span></span><span></span></span>
+          </div>
+          <!-- The chosen Chromecast name. Hidden until a device is connected. -->
+          <p id="castDevice" class="cast-device" hidden></p>
+        </div>
         <!-- Bluetooth lists speakers already connected. Chromecast opens its device list first. -->
         <div class="outputs">
           <!-- Sleep stops playback after the chosen time. -->
@@ -272,6 +282,15 @@
         </div>
         <p id="listError" class="feed-error" hidden></p>
       </section>
+    </section>
+
+    <!-- Help. The text is read from help.md, so that file can be edited. -->
+    <section id="helpScreen" class="add-screen" hidden>
+      <div class="add-bar">
+        <button id="helpBack" type="button" aria-label="Back"></button>
+        <h2>Help</h2>
+      </div>
+      <div id="helpBody" class="help-body"></div>
     </section>
 
     <!-- General configuration. The log starts at information on every start. -->
