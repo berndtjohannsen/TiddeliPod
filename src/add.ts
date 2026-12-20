@@ -14,13 +14,14 @@ import {
   setAddError,
   syncPodcastAction,
 } from "./search.js";
+import { icons } from "./icons.js";
 import { state } from "./session.js";
 import { showStations } from "./stations.js";
 
 /** Which tab of the add screen is open. */
 let addKind: "podcast" | "channel" | "file" = "podcast";
 
-/** The Channel tab keeps the station list up. Other stream opens the address form. */
+/** The Channel tab keeps the station list up. The address button opens the manual form. */
 let otherStreamOpen = false;
 
 /** Open the add screen in place of the player and the lists. */
@@ -111,7 +112,7 @@ function syncAddKind(): void {
   }
 }
 
-/** Keep the address form with the open tab. On Podcast it stays above the list. On Channel it sits under Other stream. */
+/** Keep the address form with the open tab. On Podcast it stays above the list. On Channel it sits under the address button. */
 function placeForm(): void {
   const form = document.querySelector<HTMLElement>("#addForm");
   const slot = document.querySelector<HTMLElement>("#otherFields");
@@ -134,6 +135,22 @@ function placeForm(): void {
   if (toggle) {
     toggle.setAttribute("aria-expanded", otherStreamOpen ? "true" : "false");
   }
+  placeSave();
+}
+
+/** Podcast Search stays under the name. Channel Add stays under the address fields. */
+function placeSave(): void {
+  const form = document.querySelector<HTMLElement>("#addForm");
+  const button = document.querySelector<HTMLElement>("#addSave");
+  const name = document.querySelector<HTMLElement>(".field[data-kind='podcast']");
+  if (!form || !button || !name) {
+    return;
+  }
+  if (addKind === "podcast") {
+    name.after(button);
+    return;
+  }
+  form.append(button);
 }
 
 /** Empty the add form. */
@@ -385,6 +402,11 @@ function importNote(result: ImportResult): string {
 
 /** Wire the add screen. A new item is written to the library file. */
 export function wireAdd(): void {
+  /* The address button uses the same chevron as a podcast row. */
+  const streamMark = document.querySelector("#otherStream .other-stream-mark");
+  if (streamMark) {
+    streamMark.innerHTML = icons.chevron;
+  }
   document.querySelector("#add")?.addEventListener("click", () => {
     showAdd();
   });

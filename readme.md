@@ -14,3 +14,7 @@ This is work in progress. TBD:
 etc
 
 For now, it can be run here: https://tiddelipod.com
+
+## License
+
+TiddeliPod is under the MIT license. Copyright (c) 2026 Berndt Johannsen (info@tiddelipod.com). The full license text is in [LICENSE](LICENSE).

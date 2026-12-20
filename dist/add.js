@@ -4,11 +4,12 @@ import { httpUrl } from "./format.js";
 import { exportList, importList, rememberChannel } from "./library.js";
 import { drawPodcasts, refreshPodcast } from "./podcasts.js";
 import { addPodcast, browsePodcasts, clearPodcastResults, researchPodcasts, searchChoice, searchPodcasts, setAddError, syncPodcastAction, } from "./search.js";
+import { icons } from "./icons.js";
 import { state } from "./session.js";
 import { showStations } from "./stations.js";
 /** Which tab of the add screen is open. */
 let addKind = "podcast";
-/** The Channel tab keeps the station list up. Other stream opens the address form. */
+/** The Channel tab keeps the station list up. The address button opens the manual form. */
 let otherStreamOpen = false;
 /** Open the add screen in place of the player and the lists. */
 export function showAdd() {
@@ -95,7 +96,7 @@ function syncAddKind() {
         field.hidden = field.dataset.kind !== addKind;
     }
 }
-/** Keep the address form with the open tab. On Podcast it stays above the list. On Channel it sits under Other stream. */
+/** Keep the address form with the open tab. On Podcast it stays above the list. On Channel it sits under the address button. */
 function placeForm() {
     const form = document.querySelector("#addForm");
     const slot = document.querySelector("#otherFields");
@@ -119,6 +120,21 @@ function placeForm() {
     if (toggle) {
         toggle.setAttribute("aria-expanded", otherStreamOpen ? "true" : "false");
     }
+    placeSave();
+}
+/** Podcast Search stays under the name. Channel Add stays under the address fields. */
+function placeSave() {
+    const form = document.querySelector("#addForm");
+    const button = document.querySelector("#addSave");
+    const name = document.querySelector(".field[data-kind='podcast']");
+    if (!form || !button || !name) {
+        return;
+    }
+    if (addKind === "podcast") {
+        name.after(button);
+        return;
+    }
+    form.append(button);
 }
 /** Empty the add form. */
 function clearAddForm() {
@@ -360,6 +376,11 @@ function importNote(result) {
 }
 /** Wire the add screen. A new item is written to the library file. */
 export function wireAdd() {
+    /* The address button uses the same chevron as a podcast row. */
+    const streamMark = document.querySelector("#otherStream .other-stream-mark");
+    if (streamMark) {
+        streamMark.innerHTML = icons.chevron;
+    }
     document.querySelector("#add")?.addEventListener("click", () => {
         showAdd();
     });

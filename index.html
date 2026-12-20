@@ -172,7 +172,11 @@
 
     <section class="list-section" aria-label="Podcasts">
       <h2>
-        <span>Podcasts</span>
+        <span class="podcasts-name">
+          <span>Podcasts</span>
+          <!-- Shown when the feeds are still being read. -->
+          <span id="podcastWait" class="podcast-wait" hidden aria-hidden="true"></span>
+        </span>
         <span class="heading-actions">
           <button id="refreshAll" type="button" aria-label="Refresh all podcasts"></button>
           <button id="reorderPodcasts" class="reorder" type="button" aria-pressed="false" hidden>Reorder</button>
@@ -198,8 +202,12 @@
       <section id="channelCatalog" class="catalog" hidden>
         <div id="stationBar" class="station-bar" role="group" aria-label="Radio station"></div>
         <p id="stationAbout" class="station-about"></p>
-        <button id="otherStream" type="button" aria-expanded="false">Other stream</button>
-        <!-- The name and address form moves here while Other stream is open. -->
+        <!-- A stream that is not in the station lists. The button opens the name and address fields. -->
+        <button id="otherStream" type="button" aria-expanded="false">
+          <span>Add a stream by address</span>
+          <span class="other-stream-mark" aria-hidden="true"></span>
+        </button>
+        <!-- The name and address form moves here while the address fields are open. -->
         <div id="otherFields" hidden></div>
         <p id="catalogError" class="feed-error" hidden></p>
         <div id="catalogList"></div>
@@ -209,6 +217,8 @@
         <label class="field" data-kind="podcast">Name or RSS address
           <input id="addRss" type="text" autocomplete="off" placeholder="Name or https://">
         </label>
+        <!-- On Podcasts this sits under the name, so a new search stays in view. On Channel it moves to the end of the form. -->
+        <button id="addSave" type="submit">Add</button>
         <!-- Language is Apple's store. Topic is kept from the results. -->
         <div class="search-filters field" data-kind="podcast">
           <label class="field">Language
@@ -260,7 +270,6 @@
         </label>
         <p id="addError" class="feed-error" hidden></p>
         <div id="podcastResults" class="podcast-results" hidden></div>
-        <button id="addSave" type="submit">Add</button>
       </form>
       <!-- Podcasts already in the list. Shown on the Podcasts tab. -->
       <section id="subscribed" class="subscribed" hidden>

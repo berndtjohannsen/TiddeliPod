@@ -539,6 +539,11 @@ body {
   font-weight: 600;
 }
 
+/* Search sits under the name. The filters follow it. */
+#addForm #addSave {
+  margin: 4px 0 12px;
+}
+
 /* Station files beside the app. Shown on the Channels tab. */
 .catalog {
   margin: 0 0 8px;
@@ -581,22 +586,49 @@ body {
   font-size: 0.85rem;
 }
 
-/* A stream that is not in a station file. Quiet, so the station list stays the choice. */
+/* A stream that is not in a station file. Drawn as a button, so it reads as a tap. */
 #otherStream {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
   width: 100%;
-  min-height: 36px;
-  margin: 0 0 4px;
-  padding: 4px 0;
-  background: transparent;
-  color: var(--muted);
+  min-height: 44px;
+  margin: 0 0 8px;
+  padding: 8px 12px;
+  border: 1px solid var(--edge);
+  border-radius: 12px;
+  background: var(--chip);
+  color: var(--ink);
   font: inherit;
   font-weight: 600;
   text-align: left;
 }
 
 #otherStream[aria-expanded="true"] {
-  background: transparent;
+  background: var(--press);
   color: var(--ink);
+}
+
+/* The same chevron as a podcast row. It turns down while the address fields are open. */
+.other-stream-mark {
+  display: flex;
+  flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
+  color: var(--faint);
+}
+
+.other-stream-mark svg {
+  width: 18px;
+  height: 18px;
+  display: block;
+  fill: none;
+  transition: transform 0.15s ease;
+}
+
+#otherStream[aria-expanded="true"] .other-stream-mark svg {
+  transform: rotate(90deg);
 }
 
 /* One channel. The check adds it, and clearing the check removes it. */
@@ -1137,6 +1169,33 @@ button svg {
   fill: currentColor;
 }
 
+/* The Podcasts heading keeps the waiting ring beside the name. */
+.podcasts-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.podcast-wait {
+  display: inline-flex;
+  color: var(--muted);
+}
+
+.podcast-wait[hidden] {
+  display: none;
+}
+
+.podcast-wait svg.wait {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  transform-origin: center;
+  animation: waiting-spin 0.75s linear infinite;
+}
+
 /* A waiting mark spins until the chosen sound starts. */
 button svg.wait {
   fill: none;
@@ -1154,7 +1213,8 @@ button svg.wait {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  button svg.wait {
+  button svg.wait,
+  .podcast-wait svg.wait {
     animation: none;
   }
   .playing-bars span {
@@ -1226,6 +1286,8 @@ body.popped .screen {
 .episode-text {
   flex: 1;
   min-width: 0;
+  /* Keep a long line from painting over the row buttons. */
+  overflow: hidden;
 }
 
 .name,
@@ -1266,9 +1328,20 @@ body.popped .screen {
   min-width: 0;
 }
 
-/* The count and date stay on one line under the podcast name. */
+/* The count and date stay on one line when they fit. A narrow phone may wrap them. */
 .name-block .detail {
+  white-space: normal;
+}
+
+/* The date stays in one piece when that line wraps. */
+.detail-when {
   white-space: nowrap;
+}
+
+/* A later feed read found an episode that was not there before. */
+.fresh {
+  color: var(--accent);
+  font-weight: 600;
 }
 
 .chevron {

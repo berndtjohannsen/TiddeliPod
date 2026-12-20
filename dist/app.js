@@ -12,7 +12,7 @@ import { prepareGoogle, setGoogleAdopted } from "./google.js";
 import { prepareOneDrive, setOneDriveAdopted } from "./onedrive.js";
 import { applySavedNowPlaying, keepPosition, loadLibrary, notePosition, rememberPlayed, showSavedEpisode, watchLibrary } from "./library.js";
 import { Player } from "./player.js";
-import { drawPodcasts, episodeAfter, holdEpisode, onEpisode, paintEpisodeProgress, refreshAll, wirePodcastReorder } from "./podcasts.js";
+import { beginPodcastWait, drawPodcasts, endPodcastWait, episodeAfter, holdEpisode, onEpisode, paintEpisodeProgress, refreshAll, wirePodcastReorder } from "./podcasts.js";
 import { hideHelp, hideSettings, wireHelp, wireSettings } from "./settings.js";
 import { applyDarkTheme, askCast, audibleLevel, castControl, castView, fading, heardLevel, isMuted, jumpSeconds, noteAudible, player, readDefaultConfig, readDeviceSettings, readShippedProxy, releaseFade, rememberSpeed, rememberVolume, setMuted, setPlayer, state } from "./session.js";
 import { closeSleepMenu, wireSleep } from "./sleep.js";
@@ -64,6 +64,10 @@ export async function start() {
     await readDefaultConfig();
     applyDeviceSettings();
     iconButton("refreshAll", icons.refresh);
+    const podcastWait = document.querySelector("#podcastWait");
+    if (podcastWait) {
+        podcastWait.innerHTML = icons.wait;
+    }
     wireSleep(closeSpeakerMenu);
     iconButton("add", icons.add);
     iconButton("addBack", icons.chevron);
@@ -299,78 +303,91 @@ export async function start() {
     watchLibrary();
     watchSharedList();
     watchAppUpdate(soundingNow);
-    const onSharedList = async (podcastsChanged) => {
-        const quiet = player.paused || state.track.kind === "none";
-        /* A newer list also carries the play choice. Sound that is already going is left alone. */
-        if (quiet) {
-            applySavedNowPlaying();
+    /* Coming back to the player reads the feeds again, so a new episode can show. */
+    document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "visible") {
+            void refreshAll();
         }
-        const track = state.track;
-        if (quiet && track.kind === "live" && !state.channels.some((channel) => channel.url === track.url)) {
-            player.stopLive();
-            state.track = { kind: "none" };
-        }
-        if (quiet && track.kind === "episode") {
-            const listed = state.podcasts.some((podcast) => podcast.episodes.some((episode) => episode.audioUrl === track.url));
-            const marked = state.positions.has(track.url) || state.played.has(track.url);
-            const feedsRead = state.podcasts.some((podcast) => podcast.episodes.length > 0 || podcast.error !== "");
-            if (feedsRead && !listed && !marked) {
+    });
+    /* The lists can take a few seconds. The mark waits a moment, then shows beside Podcasts. */
+    beginPodcastWait();
+    try {
+        const onSharedList = async (podcastsChanged) => {
+            const quiet = player.paused || state.track.kind === "none";
+            /* A newer list also carries the play choice. Sound that is already going is left alone. */
+            if (quiet) {
+                applySavedNowPlaying();
+            }
+            const track = state.track;
+            if (quiet && track.kind === "live" && !state.channels.some((channel) => channel.url === track.url)) {
                 player.stopLive();
                 state.track = { kind: "none" };
             }
-            else if (player.duration > 0 && player.mediaUrl() === track.url && state.waitingUrl !== track.url) {
-                const at = state.positions.get(track.url) ?? 0;
-                if (Math.abs(player.currentTime - at) > 0.5) {
-                    player.seek(at);
+            if (quiet && track.kind === "episode") {
+                const listed = state.podcasts.some((podcast) => podcast.episodes.some((episode) => episode.audioUrl === track.url));
+                const marked = state.positions.has(track.url) || state.played.has(track.url);
+                const feedsRead = state.podcasts.some((podcast) => podcast.episodes.length > 0 || podcast.error !== "");
+                if (feedsRead && !listed && !marked) {
+                    player.stopLive();
+                    state.track = { kind: "none" };
+                }
+                else if (player.duration > 0 && player.mediaUrl() === track.url && state.waitingUrl !== track.url) {
+                    const at = state.positions.get(track.url) ?? 0;
+                    if (Math.abs(player.currentTime - at) > 0.5) {
+                        player.seek(at);
+                    }
                 }
             }
+            if (podcastsChanged) {
+                await refreshAll();
+            }
+            if (quiet) {
+                showSavedEpisode();
+            }
+            drawChannels();
+            drawPodcasts();
+            syncTransport();
+        };
+        setOneDriveAdopted(onSharedList);
+        setDropboxAdopted(onSharedList);
+        setGoogleAdopted(onSharedList);
+        try {
+            await loadLibrary();
         }
-        if (podcastsChanged) {
-            await refreshAll();
+        catch {
+            note("The library file could not be read.");
         }
-        if (quiet) {
-            showSavedEpisode();
+        sharedListFollowsLibrary();
+        const checkingNote = "Checking the shared profile.";
+        const quietNote = "The shared profile did not answer. The list on this device is in use.";
+        setSharedArrived(() => {
+            const line = document.querySelector("#note");
+            if (line?.textContent === quietNote) {
+                setLine("#note", "");
+            }
+        });
+        const checking = window.setTimeout(() => {
+            setLine("#note", checkingNote);
+        }, 400);
+        const heard = await syncSharedListAtStart();
+        window.clearTimeout(checking);
+        if (heard === "quiet") {
+            note(quietNote);
         }
-        drawChannels();
-        drawPodcasts();
-        syncTransport();
-    };
-    setOneDriveAdopted(onSharedList);
-    setDropboxAdopted(onSharedList);
-    setGoogleAdopted(onSharedList);
-    try {
-        await loadLibrary();
-    }
-    catch {
-        note("The library file could not be read.");
-    }
-    sharedListFollowsLibrary();
-    const checkingNote = "Checking the shared profile.";
-    const quietNote = "The shared profile did not answer. The list on this device is in use.";
-    setSharedArrived(() => {
-        const line = document.querySelector("#note");
-        if (line?.textContent === quietNote) {
+        else if (document.querySelector("#note")?.textContent === checkingNote) {
             setLine("#note", "");
         }
-    });
-    const checking = window.setTimeout(() => {
-        setLine("#note", checkingNote);
-    }, 400);
-    const heard = await syncSharedListAtStart();
-    window.clearTimeout(checking);
-    if (heard === "quiet") {
-        note(quietNote);
+        applySavedNowPlaying();
+        syncTransport();
+        drawChannels();
+        drawPodcasts();
+        await resumePopout();
+        await refreshAll();
+        showSavedEpisode();
+        syncTransport();
+        drawPodcasts();
     }
-    else if (document.querySelector("#note")?.textContent === checkingNote) {
-        setLine("#note", "");
+    finally {
+        endPodcastWait();
     }
-    applySavedNowPlaying();
-    syncTransport();
-    drawChannels();
-    drawPodcasts();
-    await resumePopout();
-    await refreshAll();
-    showSavedEpisode();
-    syncTransport();
-    drawPodcasts();
 }

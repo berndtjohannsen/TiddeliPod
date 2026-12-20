@@ -1,82 +1,63 @@
+/** Drawing the podcast list, and playing an episode. Feed reading lives in feeds.ts. */
 import { drawChannels } from "./channels.js";
-import { failureReason, log } from "./log.js";
+import { log } from "./log.js";
 import { askRemove, showEpisode, showInfo } from "./dialogs.js";
 import { focusMove, moveButtons, note, paint, paintReorder } from "./dom.js";
-import { episodeSummary, emptyPodcast, hostOf, playedOf, published } from "./format.js";
+import { beginPodcastWait, clearFresh, endPodcastWait, episodeIsFresh, forgetSeen, loadPodcast, noteFresh, podcastIsFresh, pruneSeen } from "./feeds.js";
+import { episodeSummary, playedOf, published } from "./format.js";
 import { icons } from "./icons.js";
 import { syncSharedList } from "./share.js";
 import { forgetFeed, keepPosition, moveFeed, rememberPlayed } from "./library.js";
-import { parseRss } from "./rss.js";
-import { askCast, castControl, castView, clearWaiting, fading, feedProxyPrefix, player, releaseFade, sounding, state } from "./session.js";
+import { askCast, castControl, castView, clearWaiting, fading, player, releaseFade, sounding, state } from "./session.js";
 import { keptStart, showStarting, syncTransport } from "./transport.js";
-/** The publisher answered with an error, so the proxy is not asked. */
-function publisherRefused(status) {
-    const error = new Error(`The publisher replied ${status}.`);
-    error.name = "PublisherStatus";
-    return error;
-}
-/** Feed text from the publisher, or from the proxy when the browser blocks the publisher. */
-async function readFeed(url) {
-    try {
-        const response = await fetch(url);
-        if (!response.ok) {
-            throw publisherRefused(response.status);
-        }
-        return { xml: await response.text(), throughProxy: false };
-    }
-    catch (error) {
-        if (error instanceof Error && error.name === "PublisherStatus") {
-            throw error;
-        }
-        const prefix = feedProxyPrefix();
-        if (prefix === "") {
-            throw error;
-        }
-        log("debug", `The browser could not read ${url}. Asking the feed proxy.`);
-        const response = await fetch(prefix + encodeURIComponent(url), { credentials: "omit" });
-        if (!response.ok) {
-            throw new Error(`The feed proxy replied ${response.status}.`);
-        }
-        return { xml: await response.text(), throughProxy: true };
-    }
-}
-/** Fetch one feed. A blocked feed stays on screen with an explanation. */
-async function loadPodcast(url) {
-    try {
-        const feed = await readFeed(url);
-        const parsed = parseRss(feed.xml);
-        log("debug", feed.throughProxy ? `Read ${url} through the feed proxy.` : `Read ${url}.`);
-        if (parsed.episodes.length === 0) {
-            log("information", `No audio episodes in ${url}.`);
-        }
-        return {
-            url,
-            title: parsed.title || hostOf(url),
-            description: parsed.description,
-            link: parsed.link,
-            episodes: parsed.episodes,
-            error: parsed.episodes.length === 0 ? "This feed has no audio episodes." : "",
-        };
-    }
-    catch (error) {
-        log("information", `Could not read ${url}.`);
-        const publisher = error instanceof Error && error.name === "PublisherStatus" ? error.message : "";
-        log("debug", publisher !== "" ? publisher : `The browser could not read ${url}. ${failureReason(error)}`);
-        return {
-            ...emptyPodcast(url),
-            error: "This browser cannot read this feed yet.",
-        };
-    }
-}
+export { beginPodcastWait, endPodcastWait };
+/** The refresh already running. A second request joins it and asks for one more pass. */
+let refreshAllWait = null;
+/** A refresh asked for while one was already running. */
+let refreshAllAgain = false;
 /** Replace one podcast in the list and draw it again. */
 export async function refreshPodcast(url) {
-    const next = await loadPodcast(url);
-    state.podcasts = state.podcasts.map((podcast) => (podcast.url === url ? next : podcast));
-    drawPodcasts();
+    beginPodcastWait();
+    try {
+        const next = await loadPodcast(url);
+        /* A failed read must not replace the remembered episodes with an empty list. */
+        if (next.error === "") {
+            noteFresh(next);
+        }
+        state.podcasts = state.podcasts.map((podcast) => (podcast.url === url ? next : podcast));
+        drawPodcasts();
+    }
+    finally {
+        endPodcastWait();
+    }
 }
 /** Read every podcast that is currently in the list. */
 export function refreshAll() {
-    return Promise.all(state.podcasts.map((podcast) => refreshPodcast(podcast.url))).then(() => undefined);
+    if (refreshAllWait) {
+        refreshAllAgain = true;
+        return refreshAllWait;
+    }
+    refreshAllWait = readEveryPodcast().finally(() => {
+        refreshAllWait = null;
+    });
+    return refreshAllWait;
+}
+/** Read the feeds, and read them once more if another refresh arrived meanwhile. */
+async function readEveryPodcast() {
+    try {
+        do {
+            refreshAllAgain = false;
+            pruneSeen();
+            await Promise.all(state.podcasts.map((podcast) => refreshPodcast(podcast.url)));
+        } while (refreshAllAgain);
+    }
+    finally {
+        refreshAllWait = null;
+    }
+    /* A request that arrived as this pass ended still gets its own read. */
+    if (refreshAllAgain) {
+        await refreshAll();
+    }
 }
 /** True while the podcast rows show up and down instead of information, refresh, and remove. */
 let reordering = false;
@@ -85,6 +66,10 @@ export function wirePodcastReorder() {
     document.querySelector("#reorderPodcasts")?.addEventListener("click", () => {
         reordering = !reordering;
         if (reordering) {
+            /* Folding the open podcast counts as having seen its new episodes. */
+            if (state.openPodcastUrl !== "") {
+                clearFresh(state.openPodcastUrl);
+            }
             state.openPodcastUrl = "";
         }
         drawPodcasts();
@@ -104,6 +89,10 @@ export function drawPodcasts() {
         const row = document.createElement("div");
         row.className = "row";
         row.dataset.url = podcast.url;
+        /* The podcast name turns blue while one of its episodes is sounding. */
+        if (podcastSounding(podcast)) {
+            row.classList.add("playing");
+        }
         if (reordering) {
             const text = document.createElement("div");
             text.className = "row-text";
@@ -117,7 +106,7 @@ export function drawPodcasts() {
             if (summary) {
                 const when = document.createElement("div");
                 when.className = "detail";
-                when.textContent = summary;
+                fillSummary(when, podcast);
                 heading.append(when);
             }
             text.append(heading);
@@ -150,12 +139,13 @@ export function drawPodcasts() {
         if (summary) {
             const when = document.createElement("div");
             when.className = "detail";
-            when.textContent = summary;
+            fillSummary(when, podcast);
             heading.append(when);
         }
         text.append(mark, heading);
         const action = open ? "Fold" : "Open";
-        text.setAttribute("aria-label", summary ? `${action} ${podcast.title}, ${summary}` : `${action} ${podcast.title}`);
+        const fresh = podcastIsFresh(podcast.url) ? "New, " : "";
+        text.setAttribute("aria-label", summary ? `${action} ${podcast.title}, ${fresh}${summary}` : `${action} ${podcast.title}`);
         text.addEventListener("click", () => togglePodcast(podcast.url));
         text.addEventListener("keydown", (event) => {
             if (event.key === "Enter" || event.key === " ") {
@@ -227,6 +217,7 @@ export function dropPodcast(url) {
     }
     state.podcasts = state.podcasts.filter((item) => item.url !== url);
     forgetFeed(url);
+    forgetSeen(url);
     drawPodcasts();
 }
 /** The Podcast tab lists the shows already subscribed, in the same row as a search hit. */
@@ -253,7 +244,8 @@ function drawSubscribed() {
         name.textContent = podcast.title;
         const detail = document.createElement("span");
         detail.className = "detail";
-        detail.textContent = podcast.error || episodeSummary(podcast) || podcast.url;
+        const summary = podcast.error || episodeSummary(podcast) || podcast.url;
+        detail.textContent = !podcast.error && podcastIsFresh(podcast.url) ? `New · ${summary}` : summary;
         text.append(name, detail);
         const info = document.createElement("button");
         info.type = "button";
@@ -290,8 +282,42 @@ function showThree(scroller) {
 }
 /** Open one podcast's episodes, or fold it if it is already open. */
 function togglePodcast(url) {
-    state.openPodcastUrl = state.openPodcastUrl === url ? "" : url;
+    if (state.openPodcastUrl === url) {
+        /* Folding means the new episodes have been seen. */
+        clearFresh(url);
+        state.openPodcastUrl = "";
+    }
+    else {
+        if (state.openPodcastUrl !== "") {
+            clearFresh(state.openPodcastUrl);
+        }
+        state.openPodcastUrl = url;
+    }
     drawPodcasts();
+}
+/** Count and date under a podcast name. The date stays together if the line wraps. */
+function fillSummary(detail, podcast) {
+    if (podcastIsFresh(podcast.url)) {
+        const mark = document.createElement("span");
+        mark.className = "fresh";
+        mark.textContent = "New · ";
+        detail.append(mark);
+    }
+    const summary = episodeSummary(podcast);
+    const split = summary.lastIndexOf(" - ");
+    if (split < 0) {
+        detail.append(summary);
+        return;
+    }
+    detail.append(summary.slice(0, split + 3));
+    const when = document.createElement("span");
+    when.className = "detail-when";
+    when.textContent = summary.slice(split + 3);
+    detail.append(when);
+}
+/** True when an episode of this podcast is sounding here or on Chromecast. */
+function podcastSounding(podcast) {
+    return state.track.kind === "episode" && podcast.episodes.some((episode) => sounding(episode.audioUrl));
 }
 /** One episode line: play, title, date, played mark, and the episode text. */
 function episodeRow(feedUrl, episode) {
@@ -325,7 +351,12 @@ function episodeRow(feedUrl, episode) {
     meta.dataset.audio = episode.audioUrl;
     meta.dataset.duration = String(episode.duration);
     meta.dataset.when = when;
-    meta.textContent = episodeProgress(at, episode.duration, when);
+    /* A later read found this episode. The mark stays until the podcast is folded. */
+    if (episodeIsFresh(feedUrl, episode.audioUrl)) {
+        meta.dataset.fresh = "1";
+        meta.classList.add("fresh");
+    }
+    meta.textContent = episodeProgress(at, episode.duration, when, meta.dataset.fresh === "1");
     text.append(title, meta);
     const actions = document.createElement("div");
     actions.className = "episode-actions";
@@ -358,9 +389,10 @@ function episodeRow(feedUrl, episode) {
     return row;
 }
 /** Played time, the length, and the date, for one episode line. */
-function episodeProgress(at, total, when) {
+function episodeProgress(at, total, when, fresh = false) {
     const length = playedOf(at, total);
-    return when ? `${length} · ${when}` : length;
+    const line = when ? `${length} · ${when}` : length;
+    return fresh ? `New · ${line}` : line;
 }
 /** Refresh the played and total time on episodes already drawn. */
 export function paintEpisodeProgress() {
@@ -380,7 +412,7 @@ export function paintEpisodeProgress() {
             }
         }
         const at = state.positions.get(url) ?? 0;
-        const next = episodeProgress(at, total, meta.dataset.when ?? "");
+        const next = episodeProgress(at, total, meta.dataset.when ?? "", meta.dataset.fresh === "1");
         if (meta.textContent !== next) {
             meta.textContent = next;
         }
