@@ -1,16 +1,14 @@
 ## This is TiddeliPod - a pod/radio player (audio only).
-It runs in browser and mobiles
+This player runs in the browser (including mobiles)
 
 This is work in progress. TBD:
-- proxy to manage RSS NOTE: not many Pods can be used before this functionality is there!
+- Improved RSS proxy 
+- Playlist
+- Download, today all is streaming and it works well. 
+- Improved help
+- Better readme...
+- Improved file sharing between devices
+- Easier mechanism to add radio channels
+- Download app
 
-- sync between users different devices
-- improved UI
-- playlist
-- download
-- better help
-- better readme...
-- download app in mobile
-etc
-
-For now, it can be run here: https://tiddelipod.com
+For now, it can be run for free here: https://tiddelipod.com
